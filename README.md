@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,41 +9,41 @@
 *{box-sizing:border-box}
 body{
  margin:0;
- font-family:Arial,sans-serif;
- background:#080d18;
- color:white;
+ padding:20px;
  min-height:100vh;
  display:flex;
  justify-content:center;
  align-items:center;
- padding:20px;
+ background:#080d18;
+ color:white;
+ font-family:Arial,sans-serif;
 }
 .container{
  width:100%;
- max-width:700px;
+ max-width:650px;
+ padding:25px;
  background:#111a2b;
  border:1px solid #263650;
- border-radius:22px;
- padding:25px;
+ border-radius:20px;
  text-align:center;
 }
 h1{color:#42d9c8;font-size:32px}
-.subtitle{color:#aab7cc}
+p{color:#aab7cc}
 .phone{
- width:180px;
- height:310px;
- border:5px solid #52647d;
- border-radius:25px;
+ width:190px;
+ height:330px;
  margin:25px auto;
+ border:6px solid #52647d;
+ border-radius:28px;
  display:flex;
  align-items:center;
  justify-content:center;
  background:#080d18;
- color:#91a2bb;
 }
+.phone div{font-size:45px}
 .status{
  background:#17263a;
- padding:13px;
+ padding:14px;
  border-radius:12px;
  margin:15px 0;
  color:#ffd166;
@@ -50,31 +51,29 @@ h1{color:#42d9c8;font-size:32px}
 input{
  width:100%;
  padding:14px;
+ margin:10px 0;
  border-radius:10px;
  border:1px solid #34465f;
  background:#080d18;
  color:white;
- margin:10px 0;
 }
 button{
  width:100%;
  padding:14px;
+ margin-top:10px;
  border:0;
  border-radius:10px;
- margin-top:10px;
+ background:#42d9c8;
+ color:#07131b;
  font-size:16px;
  font-weight:bold;
  cursor:pointer;
- background:#42d9c8;
- color:#07131b;
 }
-button.secondary{
+.secondary{
  background:#263650;
  color:white;
 }
-button:disabled{opacity:.5;cursor:not-allowed}
 .note{
- color:#91a2bb;
  font-size:13px;
  line-height:1.8;
  margin-top:20px;
@@ -84,30 +83,34 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <body>
 
 <div class="container">
- <h1>PHONE BEG</h1>
- <p class="subtitle">اعرض هاتفك وتحكم فيه من الكمبيوتر</p>
 
- <div class="phone">
-  <div>
-   <div style="font-size:45px">📱</div>
-   <p>شاشة الهاتف</p>
-  </div>
+<h1>PHONE BEG</h1>
+<p>اعرض شاشة هاتفك وتحكم فيه من الكمبيوتر</p>
+
+<div class="phone">
+ <div>
+  📱
+  <p>شاشة الهاتف</p>
  </div>
+</div>
 
- <div class="status" id="status">
-  غير متصل بالهاتف
- </div>
+<div class="status" id="status">
+غير متصل
+</div>
 
- <input id="code" placeholder="أدخل رمز الربط">
+<input id="code" placeholder="أدخل رمز الربط">
 
- <button onclick="connect()">ربط الهاتف</button>
- <button class="secondary" onclick="disconnect()">قطع الاتصال</button>
+<button onclick="connect()">ربط الهاتف</button>
 
- <p class="note">
-  يجب تثبيت تطبيق مساعد على هاتف Android والموافقة على مشاركة الشاشة.
-  التحكم عن بُعد يحتاج صلاحيات Android وخادم اتصال فعلي.
-  لا تدخل رموز الربط إلا مع جهاز تثق به.
- </p>
+<button class="secondary" onclick="disconnect()">
+قطع الاتصال
+</button>
+
+<p class="note">
+الاتصال الحقيقي يحتاج تطبيق Android مساعد وخادم اتصال.
+يجب أن توافق على مشاركة الشاشة والتحكم من هاتفك.
+</p>
+
 </div>
 
 <script>
@@ -120,11 +123,11 @@ function connect(){
   return;
  }
 
- status.textContent="واجهة تجريبية: لم يتم إنشاء اتصال فعلي.";
+ status.textContent="واجهة تجريبية: الاتصال غير مفعّل بعد";
 }
 
 function disconnect(){
- document.getElementById("status").textContent="تم إيقاف وضع الربط التجريبي.";
+ document.getElementById("status").textContent="تم قطع الاتصال التجريبي";
 }
 </script>
 
