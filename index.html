@@ -1,4 +1,187 @@
+
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ديرتنا | 30 منتج</title>
-<style>body{margin:0;font-family:system-ui;background:#0B1D3A;color:#fff}header{padding:14px;text-align:center;font-weight:900;font-size:22px}.offer{background:#C9A227;color:#000;text-align:center;padding:14px;font-weight:900}.warn{background:#FFD700;color:#000;text-align:center;padding:10px;font-weight:800;font-size:12px}.grid{padding:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card{background:#13294d;border-radius:14px;overflow:hidden}.card img{width:100%;height:160px;object-fit:cover;display:block;background:#fff}.card h3{text-align:center;font-size:13px;margin:8px}.price{text-align:center;color:#C9A227;font-weight:800}.buy{display:block;margin:
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHONE BEG</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Tahoma, sans-serif;
+  background: #0b1220;
+  color: white;
+}
+
+header {
+  padding: 22px;
+  text-align: center;
+  background: #121e30;
+  border-bottom: 1px solid #263952;
+}
+
+.logo {
+  font-size: 30px;
+  font-weight: bold;
+  color: #50e0d0;
+}
+
+main {
+  max-width: 650px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.card {
+  background: #17263b;
+  border: 1px solid #30445e;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 27px;
+}
+
+p {
+  color: #a9bad0;
+  line-height: 1.8;
+}
+
+button {
+  border: none;
+  padding: 14px 20px;
+  margin: 7px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.start {
+  background: #50e0d0;
+  color: #071522;
+}
+
+.stop {
+  background: #34465e;
+  color: white;
+}
+
+select {
+  padding: 12px;
+  border-radius: 10px;
+  background: #0b1220;
+  color: white;
+  border: 1px solid #405773;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.status {
+  background: #0b1220;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 18px;
+  color: #50e0d0;
+}
+
+footer {
+  text-align: center;
+  color: #71849d;
+  padding: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">PHONE BEG</div>
+  <p>Phone Screen Mirroring</p>
+</header>
+
+<main>
+
+<div class="card">
+  <h1>اعرض شاشة هاتفك على الكمبيوتر</h1>
+  <p>
+    اربط هاتفك بالكمبيوتر واعرض الشاشة
+    بطريقة سهلة وآمنة.
+  </p>
+</div>
+
+<div class="card">
+
+  <h2>إعداد الاتصال</h2>
+
+  <select id="mode">
+    <option value="view">عرض الشاشة فقط</option>
+    <option value="control">عرض الشاشة + التحكم</option>
+  </select>
+
+  <button class="start" onclick="startConnection()">
+    بدء الاتصال
+  </button>
+
+  <button class="stop" onclick="stopConnection()">
+    قطع الاتصال
+  </button>
+
+  <div class="status" id="status">
+    غير متصل
+  </div>
+
+</div>
+
+<div class="card">
+  <h2>معلومات الاتصال</h2>
+  <p>
+    1. افتح PHONE BEG على الكمبيوتر.<br>
+    2. اربط الهاتف بالكمبيوتر.<br>
+    3. وافق على مشاركة الشاشة من الهاتف.<br>
+    4. اختر وضع التحكم إذا كنت تريده.
+  </p>
+</div>
+
+</main>
+
+<footer>
+  PHONE BEG © 2026
+</footer>
+
+<script>
+
+function startConnection() {
+
+  const mode = document.getElementById("mode").value;
+  const status = document.getElementById("status");
+
+  if (mode === "view") {
+    status.innerText =
+      "تم اختيار وضع عرض الشاشة. خدمة الاتصال لم تتم إضافتها بعد.";
+  } else {
+    status.innerText =
+      "تم اختيار العرض والتحكم. يلزم التطبيق المساعد وموافقة الهاتف.";
+  }
+
+}
+
+function stopConnection() {
+
+  document.getElementById("status").innerText =
+    "تم إيقاف الاتصال.";
+
+}
+
+</script>
+
+</body>
+</html>
