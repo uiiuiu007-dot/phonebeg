@@ -1,0 +1,13 @@
+
+{
+  "name": "phonebeg-server",
+  "version": "1.0.0",
+  "description": "PHONE BEG signaling server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
