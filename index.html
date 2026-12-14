@@ -1,116 +1,80 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PHONE BEG</title>
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#080e19;color:white;
- font-family:Arial,sans-serif;padding:20px;
-}
-main{max-width:600px;margin:25px auto}
-header{text-align:center;padding:20px}
-h1{color:#42d9c8;font-size:34px}
-.card{
- background:#121e30;border:1px solid #263c54;
- padding:20px;border-radius:18px;margin:15px 0;
-}
-.screen{
- height:300px;border:5px solid #50647d;
- border-radius:25px;background:#080e19;
- display:flex;align-items:center;justify-content:center;
- text-align:center;color:#9eb0c9;
-}
-.phone{font-size:55px}
-.status{
- background:#302a18;color:#ffd166;
- padding:12px;border-radius:10px;text-align:center;
-}
-input{
- width:100%;padding:14px;margin:10px 0;
- background:#080e19;border:1px solid #40536b;
- border-radius:10px;color:white;font-size:16px;
-}
-button{
- width:100%;padding:14px;margin-top:10px;
- border:0;border-radius:10px;background:#42d9c8;
- color:#07131b;font-size:16px;font-weight:bold;
-}
-.secondary{background:#263c54;color:white}
-small{color:#9eb0c9;line-height:1.8}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Life Libya | لايف ليبيا</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; background: #000; }
+        #ui-container { position: absolute; top: 10px; right: 10px; color: white; background: rgba(0,0,0,0.7); padding: 15px; border-radius: 8px; z-index: 10; text-align: right; }
+        .btn { background: #e74c3c; color: white; border: none; padding: 5px 10px; margin: 2px; cursor: pointer; border-radius: 4px; }
+        #joystick { position: absolute; bottom: 40px; left: 40px; width: 100px; height: 100px; background: rgba(255,255,255,0.3); border-radius: 50%; z-index: 10; touch-action: none; }
+        #stick { position: absolute; top: 35px; left: 35px; width: 30px; height: 30px; background: white; border-radius: 50%; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-<main>
-<header>
-<h1>PHONE BEG</h1>
-<p>تحكم في هاتفك من الكمبيوتر</p>
-</header>
+    <div id="ui-container">
+        <h3>لايف ليبيا</h3>
+        <p>الرسومات:</p>
+        <button class="btn" onclick="setQuality('low')">منخفضة</button>
+        <button class="btn" onclick="setQuality('high')">عالية</button>
+    </div>
+    <div id="joystick"><div id="stick"></div></div>
 
-<section class="card">
-<h3>شاشة الهاتف</h3>
-<div class="screen">
- <div>
-  <div class="phone">📱</div>
-  <p>في انتظار اتصال الهاتف</p>
- </div>
-</div>
-</section>
+    <script>
+        // إعداد مشهد Three.js
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); // سماء زرقاء
 
-<section class="card">
-<h3>حالة الاتصال</h3>
-<div class="status" id="status">غير متصل</div>
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
 
-<h3>رمز الربط</h3>
-<input id="pin" maxlength="8" placeholder="أدخل رمز الربط">
+        // إضاءة وأرضية
+        const light = new THREE.DirectionalLight(0xffffff, 1.2);
+        light.position.set(10, 20, 15).normalize();
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404040));
 
-<button onclick="connect()">طلب الاتصال</button>
-<button class="secondary" onclick="disconnect()">إيقاف الاتصال</button>
-</section>
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({color: 0x55aa55}));
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
 
-<section class="card">
-<h3>التحكم</h3>
-<button onclick="requestControl()">طلب التحكم بالهاتف</button>
-<small>
-لن يتم تفعيل التحكم إلا بعد موافقة صاحب الهاتف
-وتجهيز تطبيق Android المساعد.
-</small>
-</section>
+        // مجسم لاعب بشري مبسط (رأس وجسم وأطراف)
+        const player = new THREE.Group();
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1), new THREE.MeshLambertMaterial({color: 0x0000ff}));
+        torso.position.y = 0.5;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2), new THREE.MeshLambertMaterial({color: 0xffdbac}));
+        head.position.y = 1.2;
+        player.add(torso, head);
+        scene.add(player);
 
-<section class="card">
-<h3>معلومات المشروع</h3>
-<small>
-PHONE BEG مشروع لعرض شاشة Android على الكمبيوتر
-والتحكم فيها بإذن صاحب الهاتف.
-هذه نسخة واجهة تجريبية، ولا تنشئ اتصالاً حقيقياً بعد.
-</small>
-</section>
-</main>
+        camera.position.set(0, 3, 5);
+        camera.lookAt(player.position);
 
-<script>
-function connect(){
- const pin=document.getElementById("pin").value.trim();
- const status=document.getElementById("status");
+        // حلقة التحديث والرسم
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
 
- if(!pin){
-  status.textContent="أدخل رمز الربط أولاً";
-  return;
- }
+        // إعدادات الأداء (FPS / الجودة)
+        function setQuality(level) {
+            if (level === 'low') {
+                renderer.setPixelRatio(0.5); // أداء أفضل للهواتف الضعيفة
+            } else {
+                renderer.setPixelRatio(window.devicePixelRatio);
+            }
+        }
 
- status.textContent="تم استلام طلب الربط التجريبي فقط";
-}
-
-function disconnect(){
- document.getElementById("status").textContent="غير متصل";
-}
-
-function requestControl(){
- document.getElementById("status").textContent=
- "التحكم يحتاج تطبيق Android مساعد وخادم اتصال";
-}
-</script>
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
 </body>
 </html>
