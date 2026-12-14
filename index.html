@@ -1,80 +1,283 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Life Libya | لايف ليبيا</title>
-    <style>
-        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; background: #000; }
-        #ui-container { position: absolute; top: 10px; right: 10px; color: white; background: rgba(0,0,0,0.7); padding: 15px; border-radius: 8px; z-index: 10; text-align: right; }
-        .btn { background: #e74c3c; color: white; border: none; padding: 5px 10px; margin: 2px; cursor: pointer; border-radius: 4px; }
-        #joystick { position: absolute; bottom: 40px; left: 40px; width: 100px; height: 100px; background: rgba(255,255,255,0.3); border-radius: 50%; z-index: 10; touch-action: none; }
-        #stick { position: absolute; top: 35px; left: 35px; width: 30px; height: 30px; background: white; border-radius: 50%; }
-    </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Life Libya 0.3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial;touch-action:none}
+canvas{display:block}
+#ui{position:absolute;top:10px;right:10px;color:white;background:#101820dd;padding:12px;border-radius:12px;z-index:5}
+button,select{border:0;border-radius:8px;padding:9px;margin:3px;background:#1685d5;color:white}
+#joy{position:absolute;bottom:28px;left:25px;width:115px;height:115px;border-radius:50%;background:#ffffff55;border:2px solid #ffffff88;z-index:5;touch-action:none}
+#stick{position:absolute;width:42px;height:42px;left:34px;top:34px;border-radius:50%;background:white}
+#hint{position:absolute;bottom:12px;right:10px;color:white;background:#0009;padding:8px;border-radius:8px}
+</style>
 </head>
 <body>
-    <div id="ui-container">
-        <h3>لايف ليبيا</h3>
-        <p>الرسومات:</p>
-        <button class="btn" onclick="setQuality('low')">منخفضة</button>
-        <button class="btn" onclick="setQuality('high')">عالية</button>
-    </div>
-    <div id="joystick"><div id="stick"></div></div>
 
-    <script>
-        // إعداد مشهد Three.js
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87CEEB); // سماء زرقاء
+<div id="ui">
+<b>🇱🇾 LIFE LIBYA 0.3</b><br>
+<button onclick="toggleSettings()">الإعدادات ⚙️</button>
+<div id="settings" style="display:none">
+<p>جودة الرسومات</p>
+<select id="quality" onchange="setQuality(this.value)">
+<option value="low">منخفضة</option>
+<option value="medium" selected>متوسطة</option>
+<option value="high">عالية</option>
+</select>
+<p>عدد الإطارات</p>
+<select id="fps" onchange="targetFPS=Number(this.value)">
+<option value="30">30 FPS</option>
+<option value="60" selected>60 FPS</option>
+</select>
+</div>
+<div>الحالة: <span id="status">داخل المدينة</span></div>
+</div>
 
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.body.appendChild(renderer.domElement);
+<div id="joy"><div id="stick"></div></div>
+<div id="hint">اسحب الشاشة لتحريك الكاميرا</div>
 
-        // إضاءة وأرضية
-        const light = new THREE.DirectionalLight(0xffffff, 1.2);
-        light.position.set(10, 20, 15).normalize();
-        scene.add(light);
-        scene.add(new THREE.AmbientLight(0x404040));
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0x87ceeb,45,180);
 
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({color: 0x55aa55}));
-        ground.rotation.x = -Math.PI / 2;
-        scene.add(ground);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
 
-        // مجسم لاعب بشري مبسط (رأس وجسم وأطراف)
-        const player = new THREE.Group();
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1), new THREE.MeshLambertMaterial({color: 0x0000ff}));
-        torso.position.y = 0.5;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2), new THREE.MeshLambertMaterial({color: 0xffdbac}));
-        head.position.y = 1.2;
-        player.add(torso, head);
-        scene.add(player);
+scene.add(new THREE.HemisphereLight(0xffffff,0x777766,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,1.2);
+sun.position.set(30,50,20);
+sun.castShadow=true;
+scene.add(sun);
 
-        camera.position.set(0, 3, 5);
-        camera.lookAt(player.position);
+const mat=(color)=>new THREE.MeshStandardMaterial({color});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),mat(0xc2b18a));
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
 
-        // حلقة التحديث والرسم
-        function animate() {
-            requestAnimationFrame(animate);
-            renderer.render(scene, camera);
-        }
-        animate();
+function cube(w,h,d,color,x,y,z){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+m.position.set(x,y,z);
+m.castShadow=true;
+m.receiveShadow=true;
+scene.add(m);
+return m;
+}
 
-        // إعدادات الأداء (FPS / الجودة)
-        function setQuality(level) {
-            if (level === 'low') {
-                renderer.setPixelRatio(0.5); // أداء أفضل للهواتف الضعيفة
-            } else {
-                renderer.setPixelRatio(window.devicePixelRatio);
-            }
-        }
+// شوارع المدينة
+cube(18,.08,240,0x34383c,0,0.05,0);
+cube(240,.08,18,0x34383c,0,.05,0);
 
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    </script>
+// خطوط الطرق
+for(let z=-110;z<=110;z+=12)
+cube(.18,.1,5,0xffffff,0,.12,z);
+for(let x=-110;x<=110;x+=12)
+cube(5,.1,.18,0xffffff,x,.12,0);
+
+// مباني المدينة
+const buildingColors=[0xe7d8bd,0xd5c4a5,0xc5b79c,0xf0e1c7];
+for(let x=-90;x<=90;x+=15){
+for(let z=-90;z<=90;z+=15){
+if(Math.abs(x)<15||Math.abs(z)<15)continue;
+let h=5+Math.random()*13;
+let b=cube(8,h,8,buildingColors[Math.floor(Math.random()*4)],x,h/2,z);
+}
+}
+
+// نخيل مبسط
+function palm(x,z){
+cube(.5,5,.5,0x79512c,x,2.5,z);
+for(let i=0;i<6;i++){
+let leaf=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,3),mat(0x267b38));
+leaf.position.set(x,5,z);
+leaf.rotation.y=i*Math.PI/3;
+leaf.rotation.x=-.25;
+scene.add(leaf);
+}
+}
+for(let i=0;i<25;i++)palm(-12-i*3,-20);
+for(let i=0;i<25;i++)palm(12+i*3,20);
+
+// شخصية اللاعب
+const player=new THREE.Group();
+scene.add(player);
+
+const skin=mat(0xe5b58f);
+const shirt=mat(0x1765b5);
+const pants=mat(0x252b35);
+
+function part(w,h,d,material,x,y,z){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+m.position.set(x,y,z);
+m.castShadow=true;
+player.add(m);
+return m;
+}
+
+part(.65,.8,.35,shirt,0,1.05,0);
+part(.38,.38,.38,skin,0,1.7,0);
+
+const legL=part(.22,.7,.23,pants,-.17,.35,0);
+const legR=part(.22,.7,.23,pants,.17,.35,0);
+const armL=part(.17,.7,.18,skin,-.45,1.05,0);
+const armR=part(.17,.7,.18,skin,.45,1.05,0);
+
+// عيون ووجه
+part(.07,.07,.04,mat(0x222222),-.09,1.75,-.19);
+part(.07,.07,.04,mat(0x222222),.09,1.75,-.19);
+
+// سيارات
+function car(x,z,color){
+const group=new THREE.Group();
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,4),mat(color));
+body.position.y=.7;
+group.add(body);
+const top=new THREE.Mesh(new THREE.BoxGeometry(1.7,.65,2),mat(0x9dc4d5));
+top.position.set(0,1.3,-.15);
+group.add(top);
+for(let xx of [-1,1]){
+for(let zz of [-1.3,1.3]){
+const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),mat(0x161616));
+wheel.rotation.z=Math.PI/2;
+wheel.position.set(xx,.38,zz);
+group.add(wheel);
+}
+}
+group.position.set(x,0,z);
+scene.add(group);
+}
+car(5,12,0xd52b2b);
+car(-5,-14,0xeeeeee);
+car(8,-30,0x1c4e9b);
+car(-8,35,0xd4b32c);
+
+// تحكم اللاعب
+let joyX=0,joyY=0;
+let cameraYaw=0,cameraPitch=.22;
+let targetFPS=60;
+let lastFrame=0;
+const stick=document.getElementById("stick");
+const joy=document.getElementById("joy");
+
+let joyPointer=null;
+joy.addEventListener("pointerdown",e=>{
+joyPointer=e.pointerId;
+joy.setPointerCapture(e.pointerId);
+moveJoy(e);
+});
+joy.addEventListener("pointermove",e=>{
+if(e.pointerId===joyPointer)moveJoy(e);
+});
+function moveJoy(e){
+const r=joy.getBoundingClientRect();
+let x=e.clientX-r.left-r.width/2;
+let y=e.clientY-r.top-r.height/2;
+let length=Math.hypot(x,y);
+if(length>35){x=x/length*35;y=y/length*35}
+joyX=x/35;
+joyY=y/35;
+stick.style.transform=`translate(${x}px,${y}px)`;
+}
+function resetJoy(){
+joyX=joyY=0;
+stick.style.transform="translate(0,0)";
+joyPointer=null;
+}
+joy.addEventListener("pointerup",resetJoy);
+joy.addEventListener("pointercancel",resetJoy);
+
+// الكاميرا: السحب في كامل الشاشة
+let lookPointer=null,lastX=0,lastY=0;
+document.addEventListener("pointerdown",e=>{
+if(e.target.closest("#ui")||e.target.closest("#joy"))return;
+lookPointer=e.pointerId;
+lastX=e.clientX;
+lastY=e.clientY;
+});
+document.addEventListener("pointermove",e=>{
+if(e.pointerId!==lookPointer)return;
+cameraYaw-=(e.clientX-lastX)*.006;
+cameraPitch+=(e.clientY-lastY)*.004;
+cameraPitch=Math.max(-.05,Math.min(.8,cameraPitch));
+lastX=e.clientX;
+lastY=e.clientY;
+});
+document.addEventListener("pointerup",e=>{
+if(e.pointerId===lookPointer)lookPointer=null;
+});
+
+// إعدادات
+function toggleSettings(){
+const s=document.getElementById("settings");
+s.style.display=s.style.display==="none"?"block":"none";
+}
+function setQuality(q){
+if(q==="low"){
+renderer.setPixelRatio(.6);
+renderer.shadowMap.enabled=false;
+}else if(q==="medium"){
+renderer.setPixelRatio(.9);
+renderer.shadowMap.enabled=false;
+}else{
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+}
+renderer.setSize(innerWidth,innerHeight);
+}
+
+// حلقة اللعبة
+const clock=new THREE.Clock();
+function animate(time){
+requestAnimationFrame(animate);
+if(time-lastFrame<1000/targetFPS)return;
+lastFrame=time;
+
+const dt=Math.min(clock.getDelta(),.05);
+const speed=7*dt;
+const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
+
+player.position.addScaledVector(forward,-joyY*speed);
+player.position.addScaledVector(right,joyX*speed);
+
+if(Math.abs(joyX)+Math.abs(joyY)>.1){
+player.rotation.y=Math.atan2(-joyX,-joyY)+cameraYaw;
+legL.rotation.x=Math.sin(time*.012)*.5;
+legR.rotation.x=-Math.sin(time*.012)*.5;
+armL.rotation.x=-legL.rotation.x;
+armR.rotation.x=-legR.rotation.x;
+}else{
+legL.rotation.x=legR.rotation.x=0;
+armL.rotation.x=armR.rotation.x=0;
+}
+
+const distance=8;
+camera.position.set(
+player.position.x+Math.sin(cameraYaw)*distance,
+player.position.y+3+cameraPitch*5,
+player.position.z+Math.cos(cameraYaw)*distance
+);
+camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+
+renderer.render(scene,camera);
+}
+animate(0);
+
+window.addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
 </body>
 </html>
