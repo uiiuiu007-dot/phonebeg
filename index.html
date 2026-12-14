@@ -4,480 +4,416 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Life Libya 0.5</title>
+<title>Life Studio</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#91a8b5;font-family:Arial;touch-action:none}
-canvas{display:block}
-#ui{position:absolute;top:8px;right:8px;z-index:5;background:#101820eF;color:white;padding:10px;border-radius:12px;font-size:13px;max-width:190px}
-button,select{border:0;border-radius:8px;padding:9px;margin:3px;background:#1685c9;color:white;font-weight:bold}
-#joy{position:absolute;bottom:22px;left:20px;width:120px;height:120px;border-radius:50%;background:#ffffff44;border:2px solid #ffffff88;z-index:5;touch-action:none}
-#stick{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:white}
-#actions{position:absolute;bottom:25px;right:12px;z-index:6;display:flex;flex-direction:column;align-items:flex-end}
-#hint{position:absolute;bottom:10px;left:150px;color:white;background:#0009;padding:7px;border-radius:8px;font-size:11px}
+body{margin:0;background:#10141d;color:#fff;font-family:Arial,sans-serif}
+header{height:58px;background:#191f2b;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #30394a}
+.logo{font-size:21px;font-weight:bold;color:#69e0bd}
+button,select{background:#283447;color:white;border:1px solid #43516a;padding:10px 13px;border-radius:8px;cursor:pointer}
+button:active{background:#426b69}
+button.active{background:#087e70}
+main{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 58px)}
+aside{background:#191f2b;padding:14px;border-left:1px solid #30394a}
+h3{font-size:14px;color:#91a4bd;margin:12px 0}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools button{font-size:12px}
+#workspace{min-width:0;display:flex;flex-direction:column}
+.toolbar{padding:10px;display:flex;gap:8px;flex-wrap:wrap;background:#151b26}
+#viewport{position:relative;flex:1;min-height:500px;background:#0b1019;overflow:hidden;touch-action:none}
+#canvas2d,#canvas3d{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none}
+#canvas2d{background:#151d29}
+#canvas3d{display:block}
+#hint{position:absolute;bottom:12px;left:12px;background:#111c;padding:8px;border-radius:7px;color:#b9c6d8;font-size:12px;pointer-events:none}
+#status{font-size:12px;color:#91a4bd;padding:9px}
+@media(max-width:650px){
+ main{grid-template-columns:1fr}
+ aside{order:2;border-left:0;border-top:1px solid #30394a}
+ #viewport{min-height:55vh}
+ .tools{grid-template-columns:repeat(3,1fr)}
+ header{padding:0 8px}
+ header button{padding:8px}
+}
 </style>
 </head>
 <body>
+<header>
+ <div class="logo">◈ LIFE STUDIO</div>
+ <div>
+  <button onclick="saveProject()">حفظ</button>
+  <button onclick="exportProject()">تصدير</button>
+ </div>
+</header>
 
-<div id="ui">
-<b>🇱🇾 LIFE LIBYA 0.5</b>
-<div>درنة - شيحا الغربية</div>
-<div>الحالة: <span id="status">تمشي</span></div>
-<button onclick="toggleSettings()">⚙️ الإعدادات</button>
-<div id="settings" style="display:none">
-<select id="quality" onchange="setQuality(this.value)">
-<option value="low">جرافيكس منخفض</option>
-<option value="medium" selected>جرافيكس متوسط</option>
-<option value="high">جرافيكس عالي</option>
-</select>
-<select id="fps" onchange="targetFPS=+this.value">
-<option value="30">30 FPS</option>
-<option value="60" selected>60 FPS</option>
-</select>
-</div>
-<select id="carsMenu" onchange="selectCar(+this.value)">
-<option value="0">Hyundai Azera</option>
-<option value="1">Hyundai Sonata</option>
-<option value="2">Genesis G80</option>
-<option value="3">Genesis G90</option>
-<option value="4">Hyundai Elantra</option>
-<option value="5">Hyundai Accent</option>
-<option value="6">Hyundai Tucson</option>
-<option value="7">Hyundai Santa Fe</option>
-<option value="8">Kia K5</option>
-<option value="9">Kia Cerato</option>
-<option value="10">Kia Sportage</option>
-<option value="11">Kia Sorento</option>
-<option value="12">Kia Picanto</option>
-</select>
-<button onclick="spawnSelected()">إحضار السيارة 🚘</button>
-</div>
+<main>
+<aside>
+ <h3>نوع المشروع</h3>
+ <div class="tools">
+  <button id="mode2d" onclick="setMode('2d')">2D</button>
+  <button id="mode3d" class="active" onclick="setMode('3d')">3D</button>
+ </div>
 
-<div id="joy"><div id="stick"></div></div>
-<div id="actions">
-<button onclick="enterExit()">🚗 ركوب / نزول</button>
-<button onclick="changeCamera()">🎥 الكاميرا</button>
-</div>
-<div id="hint">اسحب الشاشة لتحريك الكاميرا</div>
+ <h3>إضافة عناصر</h3>
+ <div class="tools" id="tools3d">
+  <button onclick="addObject('cube')">مكعب</button>
+  <button onclick="addObject('sphere')">كرة</button>
+  <button onclick="addObject('floor')">أرضية</button>
+ </div>
+ <div class="tools" id="tools2d" style="display:none">
+  <button onclick="addObject('rect')">مربع</button>
+  <button onclick="addObject('circle')">دائرة</button>
+ </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+ <h3>خصائص العنصر</h3>
+ <label style="font-size:12px">لون العنصر</label>
+ <input id="color" type="color" value="#25c9a5"
+ style="width:100%;height:42px;margin:8px 0"
+ onchange="changeColor(this.value)">
+ <div class="tools">
+  <button onclick="deleteSelected()">حذف</button>
+  <button onclick="clearSelection()">إلغاء التحديد</button>
+ </div>
+
+ <h3>المشروع</h3>
+ <div class="tools">
+  <button onclick="saveProject()">حفظ محلي</button>
+  <button onclick="loadProject()">استرجاع</button>
+ </div>
+ <p style="font-size:11px;color:#8293aa;line-height:1.8">
+ Life Studio 0.1<br>
+ محرر أولي للألعاب ثنائية وثلاثية الأبعاد.
+ </p>
+</aside>
+
+<section id="workspace">
+ <div class="toolbar">
+  <button id="playBtn" onclick="togglePlay()">▶ تشغيل</button>
+  <button onclick="resetCamera()">إعادة الكاميرا</button>
+  <button onclick="addObject(mode==='3d'?'cube':'rect')">＋ إضافة</button>
+ </div>
+ <div id="viewport">
+  <canvas id="canvas2d"></canvas>
+  <div id="canvas3d"></div>
+  <div id="hint">اسحب العنصر لتحريكه • حرّك الكاميرا بإصبعك</div>
+ </div>
+ <div id="status">جاهز لصناعة لعبتك!</div>
+</section>
+</main>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js';
+import {OrbitControls} from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/controls/OrbitControls.js';
+
+const viewport=document.getElementById('viewport');
+const canvas2d=document.getElementById('canvas2d');
+const canvas3d=document.getElementById('canvas3d');
+const ctx=canvas2d.getContext('2d');
+
+let mode='3d',playing=false,selected=null;
+let objects2d=[];
+let nextId=1;
+
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9db1bd);
-scene.fog=new THREE.Fog(0x9db1bd,90,280);
+scene.background=new THREE.Color(0x101927);
+scene.fog=new THREE.Fog(0x101927,18,55);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+const camera=new THREE.PerspectiveCamera(60,1,.1,500);
+camera.position.set(7,7,10);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-document.body.appendChild(renderer.domElement);
+canvas3d.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe5f2ff,0x796a57,1.6));
-const sun=new THREE.DirectionalLight(0xffe2bd,1.8);
-sun.position.set(-60,100,50);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.target.set(0,0,0);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x536070,2));
+const sun=new THREE.DirectionalLight(0xffffff,3);
+sun.position.set(7,12,8);
 sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-100;
-sun.shadow.camera.right=100;
-sun.shadow.camera.top=100;
-sun.shadow.camera.bottom=-100;
 scene.add(sun);
 
-function material(color,rough=.85,metal=0){
- return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-}
-const asphalt=material(0x343638);
-const pavement=material(0xaaa49a);
-const wallColors=[0xe1d2ba,0xcdbda5,0xe9ddc9,0xbeb09a,0xd6c8b3];
-const glass=material(0x426779,.25,.25);
-const dark=material(0x202326,.6);
-const concrete=material(0xaaa08e);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),material(0xb8a98e));
+const grid=new THREE.GridHelper(40,40,0x476477,0x293849);
+scene.add(grid);
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(100,100),
+ new THREE.MeshStandardMaterial({color:0x202d36,roughness:.9})
+);
 ground.rotation.x=-Math.PI/2;
-ground.position.y=-.12;
+ground.position.y=-.04;
 ground.receiveShadow=true;
 scene.add(ground);
 
-function box(parent,w,h,d,mat,x,y,z){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- return m;
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const dragPoint=new THREE.Vector3();
+let dragging=false;
+
+function resize(){
+ const w=viewport.clientWidth,h=viewport.clientHeight;
+ renderer.setSize(w,h);
+ camera.aspect=w/h;
+ camera.updateProjectionMatrix();
+ canvas2d.width=w*devicePixelRatio;
+ canvas2d.height=h*devicePixelRatio;
+ canvas2d.style.width=w+'px';
+ canvas2d.style.height=h+'px';
+ draw2d();
+}
+new ResizeObserver(resize).observe(viewport);
+
+function status(t){
+ document.getElementById('status').textContent=t;
 }
 
-// المدينة والطرق
-const roadX=[-100,-72,-43,-13,17,47,77,107];
-const roadZ=[-100,-70,-40,-10,20,50,80,110];
-
-for(const x of roadX){
- box(scene,8,.1,260,asphalt,x,.02,0);
- box(scene,1,.15,260,pavement,x-4.6,.04,0);
- box(scene,1,.15,260,pavement,x+4.6,.04,0);
-}
-for(const z of roadZ){
- box(scene,260,.1,8,asphalt,0,.02,z);
- box(scene,260,.15,1,pavement,0,.04,z-4.6);
- box(scene,260,.15,1,pavement,0,.04,z+4.6);
-}
-const lineMat=material(0xe2dccb);
-for(const x of roadX)for(let z=-120;z<120;z+=14)
- box(scene,.12,.025,3,lineMat,x,.09,z);
-for(const z of roadZ)for(let x=-120;x<120;x+=14)
- box(scene,3,.025,.12,lineMat,x,.09,z);
-
-// مباني الحي
-function building(x,z,w,d,h){
- const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
- const wall=material(wallColors[Math.floor(Math.random()*wallColors.length)]);
- box(g,w,h,d,wall,0,h/2,0);
- box(g,w+.3,.3,d+.3,concrete,0,h+.15,0);
-
- for(let floor=0;floor<Math.floor(h/3);floor++){
-  let y=2+floor*3;
-  for(let j=0;j<Math.max(1,Math.floor(w/3));j++){
-   let wx=-w/2+1.5+j*(w/Math.max(1,Math.floor(w/3)));
-   box(g,1.1,1.3,.12,dark,wx,y,-d/2-.07);
-   box(g,.9,1.1,.08,glass,wx,y,-d/2-.15);
-   box(g,.08,1.1,.06,concrete,wx,y,-d/2-.2);
-   box(g,1.2,.08,.22,concrete,wx,y-.7,-d/2-.2);
-  }
- }
- box(g,1.3,2.2,.15,material(0x67472f),0,1.1,-d/2-.1);
-
- if(h>7&&Math.random()>.5){
-  box(g,Math.min(w*.7,5),.15,1.1,concrete,0,3,-d/2-.6);
-  box(g,Math.min(w*.7,5),.6,.1,dark,0,3.35,-d/2-1.1);
- }
-}
-for(let i=0;i<roadX.length-1;i++){
- for(let j=0;j<roadZ.length-1;j++){
-  let left=roadX[i]+6,right=roadX[i+1]-6;
-  let top=roadZ[j]+6,bottom=roadZ[j+1]-6;
-  let aw=right-left,ad=bottom-top;
-  if(aw<8||ad<8)continue;
-  let count=Math.random()>.5?1:2;
-  for(let k=0;k<count;k++){
-   building(
-    left+(k+.5)*aw/count,
-    (top+bottom)/2+(Math.random()-.5)*3,
-    Math.min(aw/count-2,8+Math.random()*6),
-    Math.min(ad-2,8+Math.random()*6),
-    4+Math.random()*9
-   );
-  }
- }
+function setMode(m){
+ mode=m;
+ selected=null;
+ canvas2d.style.display=m==='2d'?'block':'none';
+ canvas3d.style.display=m==='3d'?'block':'none';
+ document.getElementById('tools2d').style.display=m==='2d'?'grid':'none';
+ document.getElementById('tools3d').style.display=m==='3d'?'grid':'none';
+ document.getElementById('mode2d').classList.toggle('active',m==='2d');
+ document.getElementById('mode3d').classList.toggle('active',m==='3d');
+ status('تم اختيار محرر '+m.toUpperCase());
+ draw2d();
 }
 
-// أعمدة إنارة
-function lamp(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,5,8),dark);
- pole.position.y=2.5;g.add(pole);
- box(g,.12,.12,1,dark,0,4.8,-.4);
- box(g,.5,.15,.5,material(0xffe1a3,.4),0,4.8,-.85);
-}
-for(let i=0;i<roadX.length;i++)
- for(let j=0;j<roadZ.length;j++)
-  lamp(roadX[i]+6,roadZ[j]+6);
+window.setMode=setMode;
 
-// النخيل
-function palm(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,5,8),material(0x79502d));
- trunk.position.y=2.5;trunk.castShadow=true;g.add(trunk);
- for(let i=0;i<8;i++){
-  const leaf=new THREE.Mesh(new THREE.BoxGeometry(.6,.12,3.8),material(0x386b36));
-  leaf.position.y=5;leaf.rotation.y=i*Math.PI/4;leaf.rotation.x=-.2;g.add(leaf);
- }
-}
-for(let i=0;i<22;i++)palm(-18-i*3,-17);
-for(let i=0;i<22;i++)palm(18+i*3,17);
-
-// اللاعب
-const player=new THREE.Group();scene.add(player);
-const skin=material(0xc99470),shirt=material(0x254d75),pants=material(0x242a32);
-box(player,.65,.85,.35,shirt,0,1.2,0);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),skin);
-head.position.y=1.95;player.add(head);
-box(player,.22,.7,.22,pants,-.17,.38,0);
-box(player,.22,.7,.22,pants,.17,.38,0);
-box(player,.17,.65,.18,shirt,-.43,1.2,0);
-box(player,.17,.65,.18,shirt,.43,1.2,0);
-
-// أنواع السيارات
-const carTypes=[
- ["Hyundai Azera",0x202a38,4.95,1.9,1.55],
- ["Hyundai Sonata",0xb9bec4,4.7,1.85,1.5],
- ["Genesis G80",0x171c24,5.0,1.95,1.55],
- ["Genesis G90",0x34383b,5.3,2,1.6],
- ["Hyundai Elantra",0x8b9ba4,4.5,1.8,1.45],
- ["Hyundai Accent",0xd5d0c4,4.2,1.75,1.4],
- ["Hyundai Tucson",0x384d5c,4.6,1.9,1.75],
- ["Hyundai Santa Fe",0x20252b,4.8,1.95,1.8],
- ["Kia K5",0x252b33,4.8,1.9,1.5],
- ["Kia Cerato",0xb9b9b4,4.5,1.8,1.45],
- ["Kia Sportage",0x38454c,4.6,1.9,1.75],
- ["Kia Sorento",0x242a30,4.9,1.95,1.8],
- ["Kia Picanto",0xc4a94a,3.7,1.65,1.4]
-];
-
-const cars=[];
-let selectedCar=0;
-let activeCar=null;
-let driving=false;
-
-function createCar(type,x,z){
- const data=carTypes[type];
- const [name,color,length,width,height]=data;
- const g=new THREE.Group();
- const paint=material(color,.3,.35);
- const chrome=material(0x9da5a9,.25,.7);
- const tire=material(0x17191c,.85);
- const lampMat=new THREE.MeshStandardMaterial({color:0xfff0ce,emissive:0x554020});
- const tailMat=new THREE.MeshStandardMaterial({color:0xb52b25,emissive:0x390505});
-
- // جسم السيارة
- box(g,width,.55,length,paint,0,.72,0);
- box(g,width*.91,.15,length*.27,paint,0,1.05,-length*.34);
- box(g,width*.91,.15,length*.25,paint,0,1.05,length*.36);
-
- // سقف وزجاج
- const roof=box(g,width*.78,.62,length*.43,paint,0,1.38,0);
- box(g,width*.72,.45,.08,glass,0,1.4,-length*.22);
- box(g,width*.72,.45,.08,glass,0,1.4,length*.22);
- box(g,.08,.48,length*.42,glass,-width*.4,1.4,0);
- box(g,.08,.48,length*.42,glass,width*.4,1.4,0);
-
- // واجهة أمامية وشبك
- box(g,width*.55,.23,.08,dark,0,.73,-length/2-.02);
- box(g,width*.3,.07,.09,chrome,0,.78,-length/2-.08);
-
- // مصابيح
- for(const side of [-1,1]){
-  box(g,.42,.18,.1,lampMat,side*width*.34,.86,-length/2-.08);
-  box(g,.4,.17,.1,tailMat,side*width*.34,.86,length/2+.04);
-  box(g,.06,.55,.08,chrome,side*width*.51,1.15,-.1);
- }
-
- // مرايا
- for(const side of [-1,1]){
-  box(g,.22,.13,.3,paint,side*width*.53,1.32,-.55);
- }
-
- // العجلات والجنوط
- const wheels=[];
- for(const side of [-1,1]){
-  for(const end of [-1,1]){
-   const wheel=new THREE.Mesh(
-    new THREE.CylinderGeometry(.38,.38,.22,20),
-    tire
-   );
-   wheel.rotation.z=Math.PI/2;
-   wheel.position.set(side*(width/2),.4,end*length*.32);
-   wheel.castShadow=true;g.add(wheel);
-   const hub=new THREE.Mesh(
-    new THREE.CylinderGeometry(.18,.18,.235,16),
-    chrome
-   );
-   hub.rotation.z=Math.PI/2;
-   hub.position.copy(wheel.position);
-   g.add(hub);
-   wheels.push(wheel);
-  }
- }
-
- // لوحة السيارة
- box(g,.65,.15,.04,dark,0,.56,-length/2-.1);
-
- g.position.set(x,0,z);
- g.userData={type,name,wheels,length,width};
- scene.add(g);
- cars.push(g);
- return g;
-}
-
-// سيارات موجودة في المدينة
-createCar(0,8,12);
-createCar(1,-8,-15);
-createCar(2,14,-28);
-createCar(6,-14,32);
-createCar(8,25,45);
-createCar(10,-28,52);
-
-function selectCar(v){selectedCar=v;}
-
-function spawnSelected(){
- const car=createCar(selectedCar,player.position.x+4,player.position.z-4);
- document.getElementById("status").textContent="سيارة جديدة: "+car.userData.name;
-}
-
-function nearestCar(){
- let nearest=null,dist=8;
- for(const car of cars){
-  const d=player.position.distanceTo(car.position);
-  if(d<dist){dist=d;nearest=car;}
- }
- return nearest;
-}
-
-function enterExit(){
- if(!driving){
-  const car=nearestCar();
-  if(!car){
-   document.getElementById("status").textContent="اقترب من سيارة أولاً";
-   return;
-  }
-  activeCar=car;
-  driving=true;
-  player.visible=false;
-  document.getElementById("status").textContent="تقود: "+car.userData.name;
+function addObject(type){
+ const color=document.getElementById('color').value;
+ if(mode==='2d'){
+  const o={id:nextId++,type,x:viewport.clientWidth/2,
+   y:viewport.clientHeight/2,size:65,color};
+  objects2d.push(o);
+  selected=o;
+  draw2d();
  }else{
-  player.visible=true;
-  player.position.copy(activeCar.position);
-  player.position.x+=2.5;
-  activeCar=null;
-  driving=false;
-  document.getElementById("status").textContent="تمشي";
+  let geometry;
+  if(type==='sphere')geometry=new THREE.SphereGeometry(.7,32,24);
+  else if(type==='floor')geometry=new THREE.BoxGeometry(3,.15,3);
+  else geometry=new THREE.BoxGeometry(1.3,1.3,1.3);
+
+  const material=new THREE.MeshStandardMaterial({
+   color,roughness:.55,metalness:.08
+  });
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.set((Math.random()-.5)*3,.7,(Math.random()-.5)*3);
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  mesh.userData.id=nextId++;
+  scene.add(mesh);
+  selected=mesh;
+ }
+ status('تمت إضافة العنصر');
+}
+window.addObject=addObject;
+
+function draw2d(){
+ if(!canvas2d.width)return;
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ const w=viewport.clientWidth,h=viewport.clientHeight;
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='#151d29';
+ ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#253346';
+ ctx.lineWidth=1;
+ for(let x=0;x<w;x+=30){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+ }
+ for(let y=0;y<h;y+=30){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+ }
+ for(const o of objects2d){
+  ctx.fillStyle=o.color;
+  if(o.type==='circle'){
+   ctx.beginPath();ctx.arc(o.x,o.y,o.size/2,0,Math.PI*2);ctx.fill();
+  }else{
+   ctx.fillRect(o.x-o.size/2,o.y-o.size/2,o.size,o.size);
+  }
+  if(selected===o){
+   ctx.strokeStyle='#fff';ctx.lineWidth=2;
+   ctx.strokeRect(o.x-o.size/2-4,o.y-o.size/2-4,o.size+8,o.size+8);
+  }
  }
 }
+window.draw2d=draw2d;
 
-// عصا التحكم
-let joyX=0,joyY=0,joyPointer=null;
-const joy=document.getElementById("joy");
-const stick=document.getElementById("stick");
-
-joy.addEventListener("pointerdown",e=>{
- joyPointer=e.pointerId;
- joy.setPointerCapture(e.pointerId);
- moveJoy(e);
-});
-joy.addEventListener("pointermove",e=>{
- if(e.pointerId===joyPointer)moveJoy(e);
-});
-function moveJoy(e){
- const r=joy.getBoundingClientRect();
- let x=e.clientX-r.left-r.width/2;
- let y=e.clientY-r.top-r.height/2;
- const len=Math.hypot(x,y);
- if(len>35){x=x/len*35;y=y/len*35;}
- joyX=x/35;joyY=y/35;
- stick.style.transform=`translate(${x}px,${y}px)`;
+function changeColor(c){
+ if(mode==='2d'&&selected){selected.color=c;draw2d();}
+ if(mode==='3d'&&selected)selected.material.color.set(c);
 }
-function resetJoy(){
- joyX=joyY=0;joyPointer=null;
- stick.style.transform="translate(0,0)";
-}
-joy.addEventListener("pointerup",resetJoy);
-joy.addEventListener("pointercancel",resetJoy);
+window.changeColor=changeColor;
 
-// الكاميرا
-let yaw=0,pitch=.2,lookPointer=null,lastX=0,lastY=0;
-document.addEventListener("pointerdown",e=>{
- if(e.target.closest("#ui")||e.target.closest("#joy")||e.target.closest("#actions"))return;
- lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-});
-document.addEventListener("pointermove",e=>{
- if(e.pointerId!==lookPointer)return;
- yaw-=(e.clientX-lastX)*.006;
- pitch+=(e.clientY-lastY)*.004;
- pitch=Math.max(-.1,Math.min(.8,pitch));
- lastX=e.clientX;lastY=e.clientY;
-});
-document.addEventListener("pointerup",e=>{
- if(e.pointerId===lookPointer)lookPointer=null;
-});
-
-let firstPerson=false;
-function changeCamera(){firstPerson=!firstPerson;}
-
-// الإعدادات
-function toggleSettings(){
- const s=document.getElementById("settings");
- s.style.display=s.style.display==="none"?"block":"none";
-}
-let targetFPS=60;
-function setQuality(q){
- if(q==="low"){
-  renderer.setPixelRatio(.65);
-  renderer.shadowMap.enabled=false;
-  sun.castShadow=false;
- }else if(q==="medium"){
-  renderer.setPixelRatio(.9);
-  renderer.shadowMap.enabled=true;
-  sun.castShadow=true;
+function deleteSelected(){
+ if(!selected)return;
+ if(mode==='2d'){
+  objects2d=objects2d.filter(o=>o!==selected);
  }else{
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  renderer.shadowMap.enabled=true;
-  sun.castShadow=true;
+  scene.remove(selected);
+  selected.geometry.dispose();
+  selected.material.dispose();
  }
- renderer.setSize(innerWidth,innerHeight);
+ selected=null;
+ draw2d();
+ status('تم حذف العنصر');
+}
+window.deleteSelected=deleteSelected;
+
+function clearSelection(){
+ selected=null;
+ draw2d();
+}
+window.clearSelection=clearSelection;
+
+function pointerPosition(e){
+ const r=canvas2d.getBoundingClientRect();
+ return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+let lastPoint=null;
+
+canvas2d.addEventListener('pointerdown',e=>{
+ const p=pointerPosition(e);
+ selected=null;
+ for(let i=objects2d.length-1;i>=0;i--){
+  const o=objects2d[i];
+  if(Math.abs(p.x-o.x)<o.size/2&&Math.abs(p.y-o.y)<o.size/2){
+   selected=o;break;
+  }
+ }
+ lastPoint=p;
+ canvas2d.setPointerCapture(e.pointerId);
+ draw2d();
+});
+canvas2d.addEventListener('pointermove',e=>{
+ if(!selected||!lastPoint)return;
+ const p=pointerPosition(e);
+ selected.x+=p.x-lastPoint.x;
+ selected.y+=p.y-lastPoint.y;
+ lastPoint=p;
+ draw2d();
+});
+canvas2d.addEventListener('pointerup',()=>lastPoint=null);
+canvas2d.addEventListener('pointercancel',()=>lastPoint=null);
+
+function pick3d(e){
+ const r=renderer.domElement.getBoundingClientRect();
+ pointer.x=((e.clientX-r.left)/r.width)*2-1;
+ pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(scene.children,false);
+ return hits.find(h=>h.object.userData.id!==undefined)?.object||null;
 }
 
-// حلقة اللعبة
-const clock=new THREE.Clock();
-let lastFrame=0;
-function animate(time){
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(playing)return;
+ const obj=pick3d(e);
+ if(obj){
+  selected=obj;
+  dragging=true;
+  controls.enabled=false;
+  renderer.domElement.setPointerCapture(e.pointerId);
+  raycaster.setFromCamera(pointer,camera);
+  raycaster.ray.intersectPlane(dragPlane,dragPoint);
+ }
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragging||!selected)return;
+ const r=renderer.domElement.getBoundingClientRect();
+ pointer.x=((e.clientX-r.left)/r.width)*2-1;
+ pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const p=new THREE.Vector3();
+ if(raycaster.ray.intersectPlane(dragPlane,p)){
+  selected.position.x=p.x;
+  selected.position.z=p.z;
+ }
+});
+function endDrag(){
+ dragging=false;
+ controls.enabled=true;
+}
+renderer.domElement.addEventListener('pointerup',endDrag);
+renderer.domElement.addEventListener('pointercancel',endDrag);
+
+function resetCamera(){
+ camera.position.set(7,7,10);
+ controls.target.set(0,0,0);
+ controls.update();
+}
+window.resetCamera=resetCamera;
+
+function togglePlay(){
+ playing=!playing;
+ document.getElementById('playBtn').textContent=playing?'■ إيقاف':'▶ تشغيل';
+ controls.enabled=!playing;
+ status(playing?'وضع التجربة':'رجعت لوضع التحرير');
+}
+window.togglePlay=togglePlay;
+
+function projectData(){
+ return {
+  name:'My Life Studio Game',
+  mode,
+  objects2d,
+  objects3d:scene.children
+   .filter(o=>o.userData.id!==undefined)
+   .map(o=>({
+    type:o.geometry.type,
+    id:o.userData.id,
+    x:o.position.x,y:o.position.y,z:o.position.z,
+    color:'#'+o.material.color.getHexString()
+   }))
+ };
+}
+
+function saveProject(){
+ try{
+  localStorage.setItem('lifeStudioProject',JSON.stringify(projectData()));
+  status('تم حفظ المشروع على هذا الجهاز');
+ }catch(e){status('تعذر الحفظ');}
+}
+window.saveProject=saveProject;
+
+function loadProject(){
+ const data=localStorage.getItem('lifeStudioProject');
+ if(!data){status('لا يوجد مشروع محفوظ');return;}
+ try{
+  const p=JSON.parse(data);
+  objects2d=p.objects2d||[];
+  draw2d();
+  status('تم استرجاع عناصر 2D. استيراد مشاهد 3D سيضاف لاحقًا.');
+ }catch(e){status('تعذر قراءة المشروع');}
+}
+window.loadProject=loadProject;
+
+function exportProject(){
+ const blob=new Blob([JSON.stringify(projectData(),null,2)],
+ {type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='life-studio-project.json';a.click();
+ URL.revokeObjectURL(url);
+ status('تم تصدير بيانات المشروع');
+}
+window.exportProject=exportProject;
+
+function animate(){
  requestAnimationFrame(animate);
- if(time-lastFrame<1000/targetFPS)return;
- lastFrame=time;
-
- const dt=Math.min(clock.getDelta(),.04);
- const speed=driving?13:7;
- const mover=driving?activeCar:player;
-
- if(driving){
-  activeCar.rotation.y+=joyX*dt*1.5;
-  const direction=new THREE.Vector3(
-   -Math.sin(activeCar.rotation.y),0,
-   -Math.cos(activeCar.rotation.y)
-  );
-  activeCar.position.addScaledVector(direction,-joyY*speed*dt);
-  activeCar.userData.wheels.forEach(w=>w.rotation.x+=joyY*dt*speed);
- }else{
-  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  player.position.addScaledVector(forward,-joyY*speed*dt);
-  player.position.addScaledVector(right,joyX*speed*dt);
-  if(Math.abs(joyX)+Math.abs(joyY)>.1){
-   player.rotation.y=Math.atan2(-joyX,-joyY)+yaw;
-  }
- }
-
- const target=driving?activeCar.position:player.position;
-
- if(firstPerson&&!driving){
-  camera.position.set(target.x,target.y+1.7,target.z);
-  camera.rotation.order="YXZ";
-  camera.rotation.y=yaw;
-  camera.rotation.x=-pitch;
- }else{
-  const distance=driving?10:8;
-  camera.position.set(
-   target.x+Math.sin(yaw)*distance,
-   target.y+3+pitch*5,
-   target.z+Math.cos(yaw)*distance
-  );
-  camera.lookAt(target.x,target.y+1.2,target.z);
- }
-
+ controls.update();
  renderer.render(scene,camera);
 }
-animate(0);
-
-window.addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+animate();
+resize();
+setMode('3d');
 </script>
 </body>
 </html>
