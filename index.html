@@ -1,107 +1,73 @@
 
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Life Libya 0.4</title>
-
+<title>Life Libya 0.5</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;overflow:hidden;background:#8799a2;
- font-family:Arial;touch-action:none
-}
+body{margin:0;overflow:hidden;background:#91a8b5;font-family:Arial;touch-action:none}
 canvas{display:block}
-#ui{
- position:absolute;top:10px;right:10px;z-index:10;
- color:white;background:#101820dd;padding:12px;
- border-radius:12px;font-size:13px
-}
-button,select{
- border:0;border-radius:8px;padding:9px;margin:3px;
- background:#167fc0;color:white
-}
-#joy{
- position:absolute;bottom:25px;left:22px;
- width:120px;height:120px;border-radius:50%;
- background:#ffffff35;border:2px solid #ffffff88;
- z-index:10;touch-action:none
-}
-#stick{
- position:absolute;width:44px;height:44px;
- left:36px;top:36px;border-radius:50%;
- background:#ffffffdd
-}
-#hint{
- position:absolute;bottom:12px;right:10px;
- color:white;background:#0009;padding:8px;
- border-radius:8px;font-size:12px
-}
-#loading{
- position:absolute;inset:0;z-index:20;
- display:flex;align-items:center;justify-content:center;
- color:white;background:#17232c;font-size:20px
-}
+#ui{position:absolute;top:8px;right:8px;z-index:5;background:#101820eF;color:white;padding:10px;border-radius:12px;font-size:13px;max-width:190px}
+button,select{border:0;border-radius:8px;padding:9px;margin:3px;background:#1685c9;color:white;font-weight:bold}
+#joy{position:absolute;bottom:22px;left:20px;width:120px;height:120px;border-radius:50%;background:#ffffff44;border:2px solid #ffffff88;z-index:5;touch-action:none}
+#stick{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:white}
+#actions{position:absolute;bottom:25px;right:12px;z-index:6;display:flex;flex-direction:column;align-items:flex-end}
+#hint{position:absolute;bottom:10px;left:150px;color:white;background:#0009;padding:7px;border-radius:8px;font-size:11px}
 </style>
 </head>
-
 <body>
 
-<div id="loading">جاري تجهيز مدينة درنة...</div>
-
 <div id="ui">
-<b>🇱🇾 LIFE LIBYA 0.4</b><br>
-<button onclick="toggleSettings()">الإعدادات ⚙️</button>
-
+<b>🇱🇾 LIFE LIBYA 0.5</b>
+<div>درنة - شيحا الغربية</div>
+<div>الحالة: <span id="status">تمشي</span></div>
+<button onclick="toggleSettings()">⚙️ الإعدادات</button>
 <div id="settings" style="display:none">
-<p>جودة الرسومات</p>
 <select id="quality" onchange="setQuality(this.value)">
-<option value="low">منخفضة</option>
-<option value="medium" selected>متوسطة</option>
-<option value="high">عالية</option>
+<option value="low">جرافيكس منخفض</option>
+<option value="medium" selected>جرافيكس متوسط</option>
+<option value="high">جرافيكس عالي</option>
 </select>
-
-<p>عدد الإطارات</p>
-<select id="fps" onchange="targetFPS=Number(this.value)">
+<select id="fps" onchange="targetFPS=+this.value">
 <option value="30">30 FPS</option>
 <option value="60" selected>60 FPS</option>
 </select>
-
-<p>زاوية الكاميرا</p>
-<select id="view" onchange="changeView(this.value)">
-<option value="third">الشخص الثالث</option>
-<option value="first">الشخص الأول</option>
-</select>
 </div>
-
-<div>الحالة: <span id="status">داخل المدينة</span></div>
+<select id="carsMenu" onchange="selectCar(+this.value)">
+<option value="0">Hyundai Azera</option>
+<option value="1">Hyundai Sonata</option>
+<option value="2">Genesis G80</option>
+<option value="3">Genesis G90</option>
+<option value="4">Hyundai Elantra</option>
+<option value="5">Hyundai Accent</option>
+<option value="6">Hyundai Tucson</option>
+<option value="7">Hyundai Santa Fe</option>
+<option value="8">Kia K5</option>
+<option value="9">Kia Cerato</option>
+<option value="10">Kia Sportage</option>
+<option value="11">Kia Sorento</option>
+<option value="12">Kia Picanto</option>
+</select>
+<button onclick="spawnSelected()">إحضار السيارة 🚘</button>
 </div>
 
 <div id="joy"><div id="stick"></div></div>
+<div id="actions">
+<button onclick="enterExit()">🚗 ركوب / نزول</button>
+<button onclick="changeCamera()">🎥 الكاميرا</button>
+</div>
 <div id="hint">اسحب الشاشة لتحريك الكاميرا</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
 <script>
-// =====================================
-// LIFE LIBYA 0.4 - GRAPHICS UPGRADE
-// =====================================
-
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9aabb5);
-scene.fog=new THREE.FogExp2(0xa5b2b8,.0028);
+scene.background=new THREE.Color(0x9db1bd);
+scene.fog=new THREE.Fog(0x9db1bd,90,280);
 
-const camera=new THREE.PerspectiveCamera(
- 65,innerWidth/innerHeight,.1,700
-);
-
-const renderer=new THREE.WebGLRenderer({
- antialias:true,
- powerPreference:"high-performance"
-});
-
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.shadowMap.enabled=true;
@@ -109,850 +75,409 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
-
 document.body.appendChild(renderer.domElement);
 
-// =====================================
-// LIGHTING
-// =====================================
-
-const hemi=new THREE.HemisphereLight(
- 0xe5f1ff,0x786b5c,1.6
-);
-scene.add(hemi);
-
-const sun=new THREE.DirectionalLight(0xffe2bd,2.1);
-sun.position.set(-60,100,45);
+scene.add(new THREE.HemisphereLight(0xe5f2ff,0x796a57,1.6));
+const sun=new THREE.DirectionalLight(0xffe2bd,1.8);
+sun.position.set(-60,100,50);
 sun.castShadow=true;
-
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-100;
 sun.shadow.camera.right=100;
 sun.shadow.camera.top=100;
 sun.shadow.camera.bottom=-100;
-sun.shadow.bias=-.0003;
-
 scene.add(sun);
 
-// =====================================
-// MATERIALS
-// =====================================
-
-function mat(color,roughness=.85){
- return new THREE.MeshStandardMaterial({
-  color,
-  roughness,
-  metalness:0
- });
+function material(color,rough=.85,metal=0){
+ return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 }
-
-const asphalt=mat(0x343638);
-const sidewalk=mat(0xaaa49a);
-const concrete=mat(0xc5b8a3);
-const darkConcrete=mat(0x8d8275);
-const glass= new THREE.MeshStandardMaterial({
- color:0x426779,
- roughness:.25,
- metalness:.25
-});
-const darkGlass=mat(0x263e4b,.3);
-const roofMaterial=mat(0xaaa08f);
-const roadLine=mat(0xe5dfc9);
-
-// =====================================
-// PROCEDURAL TEXTURES
-// =====================================
-
-function makeTexture(base,spots,seed=1){
-
- const c=document.createElement("canvas");
- c.width=256;
- c.height=256;
-
- const ctx=c.getContext("2d");
- ctx.fillStyle=base;
- ctx.fillRect(0,0,256,256);
-
- let s=seed;
- function random(){
-  s=(s*16807)%2147483647;
-  return s/2147483647;
- }
-
- for(let i=0;i<spots;i++){
-  const x=random()*256;
-  const y=random()*256;
-  const size=1+random()*5;
-  ctx.fillStyle=random()>.5?
-   "rgba(255,255,255,.07)":
-   "rgba(0,0,0,.09)";
-  ctx.fillRect(x,y,size,size);
- }
-
- const texture=new THREE.CanvasTexture(c);
- texture.wrapS=THREE.RepeatWrapping;
- texture.wrapT=THREE.RepeatWrapping;
- texture.repeat.set(2,2);
- texture.encoding=THREE.sRGBEncoding;
-
- return texture;
-}
-
-const wallTexture=makeTexture("#c9b99e",900,15);
-const plasterTexture=makeTexture("#d7c9b1",600,27);
-const roadTexture=makeTexture("#343638",1800,42);
-
-const wallMat=new THREE.MeshStandardMaterial({
- map:wallTexture,
- roughness:1
-});
-
-const plasterMat=new THREE.MeshStandardMaterial({
- map:plasterTexture,
- roughness:1
-});
-
-const roadMat=new THREE.MeshStandardMaterial({
- map:roadTexture,
- roughness:1
-});
-
-// =====================================
-// GROUND
-// =====================================
-
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(500,500),
- mat(0xb6a68d)
-);
-
+const asphalt=material(0x343638);
+const pavement=material(0xaaa49a);
+const wallColors=[0xe1d2ba,0xcdbda5,0xe9ddc9,0xbeb09a,0xd6c8b3];
+const glass=material(0x426779,.25,.25);
+const dark=material(0x202326,.6);
+const concrete=material(0xaaa08e);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),material(0xb8a98e));
 ground.rotation.x=-Math.PI/2;
 ground.position.y=-.12;
 ground.receiveShadow=true;
 scene.add(ground);
 
-// =====================================
-// OBJECT HELPERS
-// =====================================
-
-function box(w,h,d,material,x,y,z,parent=scene){
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),material
- );
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- parent.add(mesh);
- return mesh;
+function box(parent,w,h,d,mat,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
 }
 
-// =====================================
-// DERNA STREET NETWORK
-// =====================================
+// المدينة والطرق
+const roadX=[-100,-72,-43,-13,17,47,77,107];
+const roadZ=[-100,-70,-40,-10,20,50,80,110];
 
-const roadsX=[-110,-82,-55,-25,4,32,63,91,115];
-const roadsZ=[-110,-84,-53,-23,8,37,69,96,115];
-
-const roadWidth=8;
-
-for(const x of roadsX){
-
- box(
-  roadWidth,.12,280,roadMat,
-  x,.02,0
- );
-
- box(
-  1,.18,280,sidewalk,
-  x-roadWidth/2-.7,.04,0
- );
-
- box(
-  1,.18,280,sidewalk,
-  x+roadWidth/2+.7,.04,0
- );
+for(const x of roadX){
+ box(scene,8,.1,260,asphalt,x,.02,0);
+ box(scene,1,.15,260,pavement,x-4.6,.04,0);
+ box(scene,1,.15,260,pavement,x+4.6,.04,0);
 }
-
-for(const z of roadsZ){
-
- box(
-  280,.12,roadWidth,roadMat,
-  0,.02,z
- );
-
- box(
-  280,.18,1,sidewalk,
-  0,.04,z-roadWidth/2-.7
- );
-
- box(
-  280,.18,1,sidewalk,
-  0,.04,z+roadWidth/2+.7
- );
+for(const z of roadZ){
+ box(scene,260,.1,8,asphalt,0,.02,z);
+ box(scene,260,.15,1,pavement,0,.04,z-4.6);
+ box(scene,260,.15,1,pavement,0,.04,z+4.6);
 }
+const lineMat=material(0xe2dccb);
+for(const x of roadX)for(let z=-120;z<120;z+=14)
+ box(scene,.12,.025,3,lineMat,x,.09,z);
+for(const z of roadZ)for(let x=-120;x<120;x+=14)
+ box(scene,3,.025,.12,lineMat,x,.09,z);
 
-// road markings
-for(const x of roadsX){
- for(let z=-125;z<125;z+=14){
-  box(.13,.025,3,roadLine,x,.09,z);
- }
-}
-
-for(const z of roadsZ){
- for(let x=-125;x<125;x+=14){
-  box(3,.025,.13,roadLine,x,.09,z);
- }
-}
-
-// =====================================
-// DETAILED BUILDINGS
-// =====================================
-
-const colors=[
- 0xe0d1b9,
- 0xcdbda3,
- 0xe8ddc9,
- 0xbcae98,
- 0xd4c7b2,
- 0xc4b59c
-];
-
-const doorMaterials=[
- mat(0x65432d),
- mat(0x46352a),
- mat(0x79563a)
-];
-
+// مباني الحي
 function building(x,z,w,d,h){
+ const g=new THREE.Group();
+ g.position.set(x,0,z);
+ scene.add(g);
+ const wall=material(wallColors[Math.floor(Math.random()*wallColors.length)]);
+ box(g,w,h,d,wall,0,h/2,0);
+ box(g,w+.3,.3,d+.3,concrete,0,h+.15,0);
 
- const group=new THREE.Group();
- group.position.set(x,0,z);
- scene.add(group);
-
- const color=colors[
-  Math.floor(Math.random()*colors.length)
- ];
-
- const wallMaterial=Math.random()>.5?
-  wallMat:plasterMat;
-
- // main structure
- box(w,h,d,wallMaterial,0,h/2,0,group);
-
- // roof slab
- box(w+.4,.3,d+.4,roofMaterial,0,h+.15,0,group);
-
- // roof wall
- box(w,.55,.2,concrete,0,h+.45,-d/2,group);
- box(w,.55,.2,concrete,0,h+.45,d/2,group);
- box(.2,.55,d,concrete,-w/2,h+.45,0,group);
- box(.2,.55,d,concrete,w/2,h+.45,0,group);
-
- // floors and windows
- const floors=Math.max(1,Math.floor(h/3));
-
- for(let floor=0;floor<floors;floor++){
-
-  const y=2+floor*3;
-
-  if(y>h-1)continue;
-
-  const count=Math.max(1,Math.floor(w/2.7));
-
-  for(let j=0;j<count;j++){
-
-   const wx=-w/2+1.5+j*(w/count);
-
-   if(Math.abs(wx)>w/2-1)continue;
-
-   // front window frame
-   box(
-    1.35,1.45,.16,
-    darkConcrete,
-    wx,y,-d/2-.08,group
-   );
-
-   box(
-    1.05,1.15,.09,
-    glass,
-    wx,y,-d/2-.18,group
-   );
-
-   // window divider
-   box(
-    .07,1.15,.06,
-    concrete,
-    wx,y,-d/2-.24,group
-   );
-
-   box(
-    1.05,.07,.06,
-    concrete,
-    wx,y,-d/2-.24,group
-   );
-
-   // window ledge
-   box(
-    1.5,.13,.3,
-    concrete,
-    wx,y-.78,-d/2-.22,group
-   );
+ for(let floor=0;floor<Math.floor(h/3);floor++){
+  let y=2+floor*3;
+  for(let j=0;j<Math.max(1,Math.floor(w/3));j++){
+   let wx=-w/2+1.5+j*(w/Math.max(1,Math.floor(w/3)));
+   box(g,1.1,1.3,.12,dark,wx,y,-d/2-.07);
+   box(g,.9,1.1,.08,glass,wx,y,-d/2-.15);
+   box(g,.08,1.1,.06,concrete,wx,y,-d/2-.2);
+   box(g,1.2,.08,.22,concrete,wx,y-.7,-d/2-.2);
   }
  }
+ box(g,1.3,2.2,.15,material(0x67472f),0,1.1,-d/2-.1);
 
- // entrance
- box(
-  1.35,2.3,.2,
-  doorMaterials[Math.floor(Math.random()*3)],
-  0,1.15,-d/2-.14,group
- );
-
- // entrance frame
- box(
-  1.65,.17,.35,
-  darkConcrete,
-  0,2.35,-d/2-.15,group
- );
-
- // balcony
- if(h>7&&Math.random()>.4){
-
-  box(
-   Math.min(w*.75,5),.15,1.2,
-   concrete,
-   0,3,-d/2-.65,group
-  );
-
-  box(
-   Math.min(w*.75,5),.65,.12,
-   darkConcrete,
-   0,3.4,-d/2-1.2,group
-  );
-
-  for(let k=-2;k<=2;k++){
-   box(
-    .07,.65,.07,
-    concrete,
-    k*.8,3.4,-d/2-1.2,group
-   );
-  }
+ if(h>7&&Math.random()>.5){
+  box(g,Math.min(w*.7,5),.15,1.1,concrete,0,3,-d/2-.6);
+  box(g,Math.min(w*.7,5),.6,.1,dark,0,3.35,-d/2-1.1);
  }
-
- // small rooftop water tank
- if(Math.random()>.55){
-
-  const tank=new THREE.Mesh(
-   new THREE.CylinderGeometry(.65,.65,1.2,12),
-   mat(0x858d91)
-  );
-
-  tank.position.set(
-   w*.22,h+.95,d*.2
-  );
-
-  tank.castShadow=true;
-  group.add(tank);
- }
-
- return group;
 }
-
-// building lots
-for(let i=0;i<roadsX.length-1;i++){
-
- for(let j=0;j<roadsZ.length-1;j++){
-
-  const left=roadsX[i]+roadWidth/2+2;
-  const right=roadsX[i+1]-roadWidth/2-2;
-
-  const top=roadsZ[j]+roadWidth/2+2;
-  const bottom=roadsZ[j+1]-roadWidth/2-2;
-
-  const areaW=right-left;
-  const areaD=bottom-top;
-
-  if(areaW<8||areaD<8)continue;
-
-  const count=Math.random()>.45?1:2;
-
+for(let i=0;i<roadX.length-1;i++){
+ for(let j=0;j<roadZ.length-1;j++){
+  let left=roadX[i]+6,right=roadX[i+1]-6;
+  let top=roadZ[j]+6,bottom=roadZ[j+1]-6;
+  let aw=right-left,ad=bottom-top;
+  if(aw<8||ad<8)continue;
+  let count=Math.random()>.5?1:2;
   for(let k=0;k<count;k++){
-
-   const w=Math.min(
-    areaW/count-2,
-    8+Math.random()*7
+   building(
+    left+(k+.5)*aw/count,
+    (top+bottom)/2+(Math.random()-.5)*3,
+    Math.min(aw/count-2,8+Math.random()*6),
+    Math.min(ad-2,8+Math.random()*6),
+    4+Math.random()*9
    );
-
-   const d=Math.min(
-    areaD-3,
-    8+Math.random()*8
-   );
-
-   const x=left+(k+.5)*areaW/count;
-   const z=(top+bottom)/2+
-    (Math.random()-.5)*3;
-
-   const h=4+Math.random()*9;
-
-   building(x,z,w,d,h);
   }
  }
 }
 
-// =====================================
-// STREET LIGHTS
-// =====================================
-
-const poleMaterial=mat(0x3b4144);
-const lampMaterial=new THREE.MeshStandardMaterial({
- color:0xffe7bd,
- emissive:0xffc36c,
- emissiveIntensity:.5
-});
-
-function streetLight(x,z){
-
- const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
-
- const pole=new THREE.Mesh(
-  new THREE.CylinderGeometry(.09,.13,5,8),
-  poleMaterial
- );
-
- pole.position.y=2.5;
- pole.castShadow=true;
- g.add(pole);
-
- const arm=box(
-  .12,.12,1.2,poleMaterial,
-  0,4.9,-.5,g
- );
-
- const lamp=box(
-  .6,.15,.7,lampMaterial,
-  0,4.85,-1.1,g
- );
-
+// أعمدة إنارة
+function lamp(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,5,8),dark);
+ pole.position.y=2.5;g.add(pole);
+ box(g,.12,.12,1,dark,0,4.8,-.4);
+ box(g,.5,.15,.5,material(0xffe1a3,.4),0,4.8,-.85);
 }
+for(let i=0;i<roadX.length;i++)
+ for(let j=0;j<roadZ.length;j++)
+  lamp(roadX[i]+6,roadZ[j]+6);
 
-for(const x of roadsX){
- for(const z of roadsZ){
-  streetLight(x+6,z+6);
- }
-}
-
-// =====================================
-// PALM TREES
-// =====================================
-
+// النخيل
 function palm(x,z){
-
- const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
-
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.22,.38,5,9),
-  mat(0x79502d)
- );
-
- trunk.position.y=2.5;
- trunk.castShadow=true;
- g.add(trunk);
-
- const leaves=mat(0x386c36);
-
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,5,8),material(0x79502d));
+ trunk.position.y=2.5;trunk.castShadow=true;g.add(trunk);
  for(let i=0;i<8;i++){
-
-  const leaf=new THREE.Mesh(
-   new THREE.BoxGeometry(.65,.15,4),
-   leaves
-  );
-
-  leaf.position.set(0,5,0);
-  leaf.rotation.y=i*Math.PI/4;
-  leaf.rotation.x=-.22;
-
-  leaf.castShadow=true;
-  g.add(leaf);
+  const leaf=new THREE.Mesh(new THREE.BoxGeometry(.6,.12,3.8),material(0x386b36));
+  leaf.position.y=5;leaf.rotation.y=i*Math.PI/4;leaf.rotation.x=-.2;g.add(leaf);
  }
 }
+for(let i=0;i<22;i++)palm(-18-i*3,-17);
+for(let i=0;i<22;i++)palm(18+i*3,17);
 
-for(let i=0;i<30;i++){
- palm(-17-i*3,-19);
- palm(17+i*3,19);
-}
+// اللاعب
+const player=new THREE.Group();scene.add(player);
+const skin=material(0xc99470),shirt=material(0x254d75),pants=material(0x242a32);
+box(player,.65,.85,.35,shirt,0,1.2,0);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),skin);
+head.position.y=1.95;player.add(head);
+box(player,.22,.7,.22,pants,-.17,.38,0);
+box(player,.22,.7,.22,pants,.17,.38,0);
+box(player,.17,.65,.18,shirt,-.43,1.2,0);
+box(player,.17,.65,.18,shirt,.43,1.2,0);
 
-// =====================================
-// PLAYER MODEL
-// =====================================
-
-const player=new THREE.Group();
-scene.add(player);
-
-const skin=mat(0xc99470);
-const shirt=mat(0x254d75);
-const pants=mat(0x242a32);
-const shoes=mat(0x17191b);
-const hair=mat(0x29221d);
-
-function limb(radius1,radius2,length,material,parent,x,y,z){
-
- const mesh=new THREE.Mesh(
-  new THREE.CylinderGeometry(radius1,radius2,length,10),
-  material
- );
-
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- parent.add(mesh);
-
- return mesh;
-}
-
-// torso
-const torso=box(.65,.85,.34,shirt,0,1.25,0,player);
-
-// neck
-limb(.12,.12,.2,skin,player,0,1.77,0);
-
-// head
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(.25,16,16),
- skin
-);
-
-head.position.set(0,2.05,0);
-head.castShadow=true;
-player.add(head);
-
-// hair
-const hairMesh=new THREE.Mesh(
- new THREE.SphereGeometry(.255,16,8,0,Math.PI*2,0,Math.PI/2),
- hair
-);
-
-hairMesh.position.set(0,2.1,0);
-player.add(hairMesh);
-
-// eyes
-for(const x of [-.09,.09]){
- const eye=new THREE.Mesh(
-  new THREE.SphereGeometry(.035,8,8),
-  mat(0x171717)
- );
- eye.position.set(x,2.07,-.225);
- player.add(eye);
-}
-
-// arms
-const armL=limb(.1,.12,.7,shirt,player,-.43,1.25,0);
-const armR=limb(.1,.12,.7,shirt,player,.43,1.25,0);
-
-// legs
-const legL=limb(.13,.11,.72,pants,player,-.18,.45,0);
-const legR=limb(.13,.11,.72,pants,player,.18,.45,0);
-
-// shoes
-box(.25,.16,.4,shoes,-.18,.09,-.08,player);
-box(.25,.16,.4,shoes,.18,.09,-.08,player);
-
-// =====================================
-// CARS
-// =====================================
+// أنواع السيارات
+const carTypes=[
+ ["Hyundai Azera",0x202a38,4.95,1.9,1.55],
+ ["Hyundai Sonata",0xb9bec4,4.7,1.85,1.5],
+ ["Genesis G80",0x171c24,5.0,1.95,1.55],
+ ["Genesis G90",0x34383b,5.3,2,1.6],
+ ["Hyundai Elantra",0x8b9ba4,4.5,1.8,1.45],
+ ["Hyundai Accent",0xd5d0c4,4.2,1.75,1.4],
+ ["Hyundai Tucson",0x384d5c,4.6,1.9,1.75],
+ ["Hyundai Santa Fe",0x20252b,4.8,1.95,1.8],
+ ["Kia K5",0x252b33,4.8,1.9,1.5],
+ ["Kia Cerato",0xb9b9b4,4.5,1.8,1.45],
+ ["Kia Sportage",0x38454c,4.6,1.9,1.75],
+ ["Kia Sorento",0x242a30,4.9,1.95,1.8],
+ ["Kia Picanto",0xc4a94a,3.7,1.65,1.4]
+];
 
 const cars=[];
+let selectedCar=0;
+let activeCar=null;
+let driving=false;
 
-function createCar(x,z,color){
-
+function createCar(type,x,z){
+ const data=carTypes[type];
+ const [name,color,length,width,height]=data;
  const g=new THREE.Group();
- scene.add(g);
+ const paint=material(color,.3,.35);
+ const chrome=material(0x9da5a9,.25,.7);
+ const tire=material(0x17191c,.85);
+ const lampMat=new THREE.MeshStandardMaterial({color:0xfff0ce,emissive:0x554020});
+ const tailMat=new THREE.MeshStandardMaterial({color:0xb52b25,emissive:0x390505});
 
- const paint=new THREE.MeshStandardMaterial({
-  color,
-  roughness:.35,
-  metalness:.25
- });
+ // جسم السيارة
+ box(g,width,.55,length,paint,0,.72,0);
+ box(g,width*.91,.15,length*.27,paint,0,1.05,-length*.34);
+ box(g,width*.91,.15,length*.25,paint,0,1.05,length*.36);
 
- // chassis
- box(2.1,.55,4,paint,0,.7,0,g);
+ // سقف وزجاج
+ const roof=box(g,width*.78,.62,length*.43,paint,0,1.38,0);
+ box(g,width*.72,.45,.08,glass,0,1.4,-length*.22);
+ box(g,width*.72,.45,.08,glass,0,1.4,length*.22);
+ box(g,.08,.48,length*.42,glass,-width*.4,1.4,0);
+ box(g,.08,.48,length*.42,glass,width*.4,1.4,0);
 
- // hood
- box(2,.18,1.1,paint,0,1,-1.35,g);
+ // واجهة أمامية وشبك
+ box(g,width*.55,.23,.08,dark,0,.73,-length/2-.02);
+ box(g,width*.3,.07,.09,chrome,0,.78,-length/2-.08);
 
- // roof
- box(1.65,.65,1.9,paint,0,1.35,.05,g);
+ // مصابيح
+ for(const side of [-1,1]){
+  box(g,.42,.18,.1,lampMat,side*width*.34,.86,-length/2-.08);
+  box(g,.4,.17,.1,tailMat,side*width*.34,.86,length/2+.04);
+  box(g,.06,.55,.08,chrome,side*width*.51,1.15,-.1);
+ }
 
- // windows
- box(1.5,.5,.08,glass,0,1.4,-.95,g);
- box(1.5,.5,.08,glass,0,1.4,1.05,g);
+ // مرايا
+ for(const side of [-1,1]){
+  box(g,.22,.13,.3,paint,side*width*.53,1.32,-.55);
+ }
 
- // wheels
+ // العجلات والجنوط
  const wheels=[];
-
- for(const xx of [-1,1]){
-  for(const zz of [-1.3,1.3]){
-
+ for(const side of [-1,1]){
+  for(const end of [-1,1]){
    const wheel=new THREE.Mesh(
-    new THREE.CylinderGeometry(.38,.38,.24,16),
-    mat(0x171717)
+    new THREE.CylinderGeometry(.38,.38,.22,20),
+    tire
    );
-
    wheel.rotation.z=Math.PI/2;
-   wheel.position.set(xx,.38,zz);
-   wheel.castShadow=true;
-   g.add(wheel);
+   wheel.position.set(side*(width/2),.4,end*length*.32);
+   wheel.castShadow=true;g.add(wheel);
+   const hub=new THREE.Mesh(
+    new THREE.CylinderGeometry(.18,.18,.235,16),
+    chrome
+   );
+   hub.rotation.z=Math.PI/2;
+   hub.position.copy(wheel.position);
+   g.add(hub);
    wheels.push(wheel);
   }
  }
 
- // lights
- for(const xx of [-.65,.65]){
-  box(.4,.2,.1,mat(0xfff0ce),xx,.75,-2.03,g);
-  box(.4,.2,.1,mat(0xb52b25),xx,.75,2.03,g);
- }
+ // لوحة السيارة
+ box(g,.65,.15,.04,dark,0,.56,-length/2-.1);
 
  g.position.set(x,0,z);
+ g.userData={type,name,wheels,length,width};
+ scene.add(g);
  cars.push(g);
  return g;
 }
 
-createCar(5,12,0xb52c29);
-createCar(-5,-14,0xdedede);
-createCar(8,-30,0x244e83);
-createCar(-8,35,0xb69a39);
+// سيارات موجودة في المدينة
+createCar(0,8,12);
+createCar(1,-8,-15);
+createCar(2,14,-28);
+createCar(6,-14,32);
+createCar(8,25,45);
+createCar(10,-28,52);
 
-// =====================================
-// CONTROLS
-// =====================================
+function selectCar(v){selectedCar=v;}
 
-let joyX=0,joyY=0;
-let cameraYaw=0,cameraPitch=.2;
-let targetFPS=60;
-let lastFrame=0;
-let firstPerson=false;
+function spawnSelected(){
+ const car=createCar(selectedCar,player.position.x+4,player.position.z-4);
+ document.getElementById("status").textContent="سيارة جديدة: "+car.userData.name;
+}
 
-const stick=document.getElementById("stick");
+function nearestCar(){
+ let nearest=null,dist=8;
+ for(const car of cars){
+  const d=player.position.distanceTo(car.position);
+  if(d<dist){dist=d;nearest=car;}
+ }
+ return nearest;
+}
+
+function enterExit(){
+ if(!driving){
+  const car=nearestCar();
+  if(!car){
+   document.getElementById("status").textContent="اقترب من سيارة أولاً";
+   return;
+  }
+  activeCar=car;
+  driving=true;
+  player.visible=false;
+  document.getElementById("status").textContent="تقود: "+car.userData.name;
+ }else{
+  player.visible=true;
+  player.position.copy(activeCar.position);
+  player.position.x+=2.5;
+  activeCar=null;
+  driving=false;
+  document.getElementById("status").textContent="تمشي";
+ }
+}
+
+// عصا التحكم
+let joyX=0,joyY=0,joyPointer=null;
 const joy=document.getElementById("joy");
-
-let joyPointer=null;
+const stick=document.getElementById("stick");
 
 joy.addEventListener("pointerdown",e=>{
  joyPointer=e.pointerId;
  joy.setPointerCapture(e.pointerId);
  moveJoy(e);
 });
-
 joy.addEventListener("pointermove",e=>{
  if(e.pointerId===joyPointer)moveJoy(e);
 });
-
 function moveJoy(e){
-
  const r=joy.getBoundingClientRect();
-
  let x=e.clientX-r.left-r.width/2;
  let y=e.clientY-r.top-r.height/2;
-
- const length=Math.hypot(x,y);
-
- if(length>35){
-  x=x/length*35;
-  y=y/length*35;
- }
-
- joyX=x/35;
- joyY=y/35;
-
+ const len=Math.hypot(x,y);
+ if(len>35){x=x/len*35;y=y/len*35;}
+ joyX=x/35;joyY=y/35;
  stick.style.transform=`translate(${x}px,${y}px)`;
 }
-
 function resetJoy(){
- joyX=joyY=0;
+ joyX=joyY=0;joyPointer=null;
  stick.style.transform="translate(0,0)";
- joyPointer=null;
 }
-
 joy.addEventListener("pointerup",resetJoy);
 joy.addEventListener("pointercancel",resetJoy);
 
-// camera touch
-let lookPointer=null,lastX=0,lastY=0;
-
+// الكاميرا
+let yaw=0,pitch=.2,lookPointer=null,lastX=0,lastY=0;
 document.addEventListener("pointerdown",e=>{
-
- if(e.target.closest("#ui")||
-    e.target.closest("#joy"))return;
-
- lookPointer=e.pointerId;
- lastX=e.clientX;
- lastY=e.clientY;
+ if(e.target.closest("#ui")||e.target.closest("#joy")||e.target.closest("#actions"))return;
+ lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
 });
-
 document.addEventListener("pointermove",e=>{
-
  if(e.pointerId!==lookPointer)return;
-
- cameraYaw-=(e.clientX-lastX)*.006;
- cameraPitch+=(e.clientY-lastY)*.004;
-
- cameraPitch=Math.max(-.05,Math.min(.8,cameraPitch));
-
- lastX=e.clientX;
- lastY=e.clientY;
+ yaw-=(e.clientX-lastX)*.006;
+ pitch+=(e.clientY-lastY)*.004;
+ pitch=Math.max(-.1,Math.min(.8,pitch));
+ lastX=e.clientX;lastY=e.clientY;
 });
-
 document.addEventListener("pointerup",e=>{
  if(e.pointerId===lookPointer)lookPointer=null;
 });
 
-// =====================================
-// SETTINGS
-// =====================================
+let firstPerson=false;
+function changeCamera(){firstPerson=!firstPerson;}
 
+// الإعدادات
 function toggleSettings(){
-
  const s=document.getElementById("settings");
-
- s.style.display=
-  s.style.display==="none"?"block":"none";
+ s.style.display=s.style.display==="none"?"block":"none";
 }
-
-function changeView(v){
- firstPerson=v==="first";
-}
-
+let targetFPS=60;
 function setQuality(q){
-
  if(q==="low"){
-
   renderer.setPixelRatio(.65);
   renderer.shadowMap.enabled=false;
   sun.castShadow=false;
-  scene.fog.density=.0035;
-
  }else if(q==="medium"){
-
   renderer.setPixelRatio(.9);
   renderer.shadowMap.enabled=true;
   sun.castShadow=true;
-  scene.fog.density=.0028;
-
  }else{
-
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.shadowMap.enabled=true;
   sun.castShadow=true;
-  scene.fog.density=.0022;
  }
-
  renderer.setSize(innerWidth,innerHeight);
 }
 
-// =====================================
-// GAME LOOP
-// =====================================
-
+// حلقة اللعبة
 const clock=new THREE.Clock();
-
+let lastFrame=0;
 function animate(time){
-
  requestAnimationFrame(animate);
-
  if(time-lastFrame<1000/targetFPS)return;
-
  lastFrame=time;
 
  const dt=Math.min(clock.getDelta(),.04);
- const speed=7*dt;
+ const speed=driving?13:7;
+ const mover=driving?activeCar:player;
 
- const forward=new THREE.Vector3(
-  -Math.sin(cameraYaw),0,-Math.cos(cameraYaw)
- );
-
- const right=new THREE.Vector3(
-  Math.cos(cameraYaw),0,-Math.sin(cameraYaw)
- );
-
- player.position.addScaledVector(
-  forward,-joyY*speed
- );
-
- player.position.addScaledVector(
-  right,joyX*speed
- );
-
- // movement animation
- if(Math.abs(joyX)+Math.abs(joyY)>.1){
-
-  player.rotation.y=
-   Math.atan2(-joyX,-joyY)+cameraYaw;
-
-  legL.rotation.x=Math.sin(time*.012)*.45;
-  legR.rotation.x=-Math.sin(time*.012)*.45;
-
-  armL.rotation.x=-legL.rotation.x;
-  armR.rotation.x=-legR.rotation.x;
-
+ if(driving){
+  activeCar.rotation.y+=joyX*dt*1.5;
+  const direction=new THREE.Vector3(
+   -Math.sin(activeCar.rotation.y),0,
+   -Math.cos(activeCar.rotation.y)
+  );
+  activeCar.position.addScaledVector(direction,-joyY*speed*dt);
+  activeCar.userData.wheels.forEach(w=>w.rotation.x+=joyY*dt*speed);
  }else{
-
-  legL.rotation.x=0;
-  legR.rotation.x=0;
-  armL.rotation.x=0;
-  armR.rotation.x=0;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  player.position.addScaledVector(forward,-joyY*speed*dt);
+  player.position.addScaledVector(right,joyX*speed*dt);
+  if(Math.abs(joyX)+Math.abs(joyY)>.1){
+   player.rotation.y=Math.atan2(-joyX,-joyY)+yaw;
+  }
  }
 
- // camera
- const distance=firstPerson?0:8;
+ const target=driving?activeCar.position:player.position;
 
- if(firstPerson){
-
-  camera.position.set(
-   player.position.x,
-   player.position.y+1.85,
-   player.position.z
-  );
-
- }else{
-
-  camera.position.set(
-   player.position.x+Math.sin(cameraYaw)*distance,
-   player.position.y+3+cameraPitch*5,
-   player.position.z+Math.cos(cameraYaw)*distance
-  );
- }
-
- if(firstPerson){
-
+ if(firstPerson&&!driving){
+  camera.position.set(target.x,target.y+1.7,target.z);
   camera.rotation.order="YXZ";
-  camera.rotation.y=cameraYaw;
-  camera.rotation.x=-cameraPitch;
-
+  camera.rotation.y=yaw;
+  camera.rotation.x=-pitch;
  }else{
-
-  camera.lookAt(
-   player.position.x,
-   player.position.y+1.3,
-   player.position.z
+  const distance=driving?10:8;
+  camera.position.set(
+   target.x+Math.sin(yaw)*distance,
+   target.y+3+pitch*5,
+   target.z+Math.cos(yaw)*distance
   );
+  camera.lookAt(target.x,target.y+1.2,target.z);
  }
 
  renderer.render(scene,camera);
 }
-
 animate(0);
 
 window.addEventListener("resize",()=>{
-
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
-
  renderer.setSize(innerWidth,innerHeight);
 });
-
-document.getElementById("loading").style.display="none";
-
 </script>
 </body>
 </html>
