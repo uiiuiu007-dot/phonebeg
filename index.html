@@ -1,0 +1,419 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Life Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10141d;color:#fff;font-family:Arial,sans-serif}
+header{height:58px;background:#191f2b;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #30394a}
+.logo{font-size:21px;font-weight:bold;color:#69e0bd}
+button,select{background:#283447;color:white;border:1px solid #43516a;padding:10px 13px;border-radius:8px;cursor:pointer}
+button:active{background:#426b69}
+button.active{background:#087e70}
+main{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 58px)}
+aside{background:#191f2b;padding:14px;border-left:1px solid #30394a}
+h3{font-size:14px;color:#91a4bd;margin:12px 0}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools button{font-size:12px}
+#workspace{min-width:0;display:flex;flex-direction:column}
+.toolbar{padding:10px;display:flex;gap:8px;flex-wrap:wrap;background:#151b26}
+#viewport{position:relative;flex:1;min-height:500px;background:#0b1019;overflow:hidden;touch-action:none}
+#canvas2d,#canvas3d{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none}
+#canvas2d{background:#151d29}
+#canvas3d{display:block}
+#hint{position:absolute;bottom:12px;left:12px;background:#111c;padding:8px;border-radius:7px;color:#b9c6d8;font-size:12px;pointer-events:none}
+#status{font-size:12px;color:#91a4bd;padding:9px}
+@media(max-width:650px){
+ main{grid-template-columns:1fr}
+ aside{order:2;border-left:0;border-top:1px solid #30394a}
+ #viewport{min-height:55vh}
+ .tools{grid-template-columns:repeat(3,1fr)}
+ header{padding:0 8px}
+ header button{padding:8px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">◈ LIFE STUDIO</div>
+ <div>
+  <button onclick="saveProject()">حفظ</button>
+  <button onclick="exportProject()">تصدير</button>
+ </div>
+</header>
+
+<main>
+<aside>
+ <h3>نوع المشروع</h3>
+ <div class="tools">
+  <button id="mode2d" onclick="setMode('2d')">2D</button>
+  <button id="mode3d" class="active" onclick="setMode('3d')">3D</button>
+ </div>
+
+ <h3>إضافة عناصر</h3>
+ <div class="tools" id="tools3d">
+  <button onclick="addObject('cube')">مكعب</button>
+  <button onclick="addObject('sphere')">كرة</button>
+  <button onclick="addObject('floor')">أرضية</button>
+ </div>
+ <div class="tools" id="tools2d" style="display:none">
+  <button onclick="addObject('rect')">مربع</button>
+  <button onclick="addObject('circle')">دائرة</button>
+ </div>
+
+ <h3>خصائص العنصر</h3>
+ <label style="font-size:12px">لون العنصر</label>
+ <input id="color" type="color" value="#25c9a5"
+ style="width:100%;height:42px;margin:8px 0"
+ onchange="changeColor(this.value)">
+ <div class="tools">
+  <button onclick="deleteSelected()">حذف</button>
+  <button onclick="clearSelection()">إلغاء التحديد</button>
+ </div>
+
+ <h3>المشروع</h3>
+ <div class="tools">
+  <button onclick="saveProject()">حفظ محلي</button>
+  <button onclick="loadProject()">استرجاع</button>
+ </div>
+ <p style="font-size:11px;color:#8293aa;line-height:1.8">
+ Life Studio 0.1<br>
+ محرر أولي للألعاب ثنائية وثلاثية الأبعاد.
+ </p>
+</aside>
+
+<section id="workspace">
+ <div class="toolbar">
+  <button id="playBtn" onclick="togglePlay()">▶ تشغيل</button>
+  <button onclick="resetCamera()">إعادة الكاميرا</button>
+  <button onclick="addObject(mode==='3d'?'cube':'rect')">＋ إضافة</button>
+ </div>
+ <div id="viewport">
+  <canvas id="canvas2d"></canvas>
+  <div id="canvas3d"></div>
+  <div id="hint">اسحب العنصر لتحريكه • حرّك الكاميرا بإصبعك</div>
+ </div>
+ <div id="status">جاهز لصناعة لعبتك!</div>
+</section>
+</main>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js';
+import {OrbitControls} from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/controls/OrbitControls.js';
+
+const viewport=document.getElementById('viewport');
+const canvas2d=document.getElementById('canvas2d');
+const canvas3d=document.getElementById('canvas3d');
+const ctx=canvas2d.getContext('2d');
+
+let mode='3d',playing=false,selected=null;
+let objects2d=[];
+let nextId=1;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x101927);
+scene.fog=new THREE.Fog(0x101927,18,55);
+
+const camera=new THREE.PerspectiveCamera(60,1,.1,500);
+camera.position.set(7,7,10);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+canvas3d.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.target.set(0,0,0);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x536070,2));
+const sun=new THREE.DirectionalLight(0xffffff,3);
+sun.position.set(7,12,8);
+sun.castShadow=true;
+scene.add(sun);
+
+const grid=new THREE.GridHelper(40,40,0x476477,0x293849);
+scene.add(grid);
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(100,100),
+ new THREE.MeshStandardMaterial({color:0x202d36,roughness:.9})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.04;
+ground.receiveShadow=true;
+scene.add(ground);
+
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const dragPoint=new THREE.Vector3();
+let dragging=false;
+
+function resize(){
+ const w=viewport.clientWidth,h=viewport.clientHeight;
+ renderer.setSize(w,h);
+ camera.aspect=w/h;
+ camera.updateProjectionMatrix();
+ canvas2d.width=w*devicePixelRatio;
+ canvas2d.height=h*devicePixelRatio;
+ canvas2d.style.width=w+'px';
+ canvas2d.style.height=h+'px';
+ draw2d();
+}
+new ResizeObserver(resize).observe(viewport);
+
+function status(t){
+ document.getElementById('status').textContent=t;
+}
+
+function setMode(m){
+ mode=m;
+ selected=null;
+ canvas2d.style.display=m==='2d'?'block':'none';
+ canvas3d.style.display=m==='3d'?'block':'none';
+ document.getElementById('tools2d').style.display=m==='2d'?'grid':'none';
+ document.getElementById('tools3d').style.display=m==='3d'?'grid':'none';
+ document.getElementById('mode2d').classList.toggle('active',m==='2d');
+ document.getElementById('mode3d').classList.toggle('active',m==='3d');
+ status('تم اختيار محرر '+m.toUpperCase());
+ draw2d();
+}
+
+window.setMode=setMode;
+
+function addObject(type){
+ const color=document.getElementById('color').value;
+ if(mode==='2d'){
+  const o={id:nextId++,type,x:viewport.clientWidth/2,
+   y:viewport.clientHeight/2,size:65,color};
+  objects2d.push(o);
+  selected=o;
+  draw2d();
+ }else{
+  let geometry;
+  if(type==='sphere')geometry=new THREE.SphereGeometry(.7,32,24);
+  else if(type==='floor')geometry=new THREE.BoxGeometry(3,.15,3);
+  else geometry=new THREE.BoxGeometry(1.3,1.3,1.3);
+
+  const material=new THREE.MeshStandardMaterial({
+   color,roughness:.55,metalness:.08
+  });
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.set((Math.random()-.5)*3,.7,(Math.random()-.5)*3);
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  mesh.userData.id=nextId++;
+  scene.add(mesh);
+  selected=mesh;
+ }
+ status('تمت إضافة العنصر');
+}
+window.addObject=addObject;
+
+function draw2d(){
+ if(!canvas2d.width)return;
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ const w=viewport.clientWidth,h=viewport.clientHeight;
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='#151d29';
+ ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#253346';
+ ctx.lineWidth=1;
+ for(let x=0;x<w;x+=30){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+ }
+ for(let y=0;y<h;y+=30){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+ }
+ for(const o of objects2d){
+  ctx.fillStyle=o.color;
+  if(o.type==='circle'){
+   ctx.beginPath();ctx.arc(o.x,o.y,o.size/2,0,Math.PI*2);ctx.fill();
+  }else{
+   ctx.fillRect(o.x-o.size/2,o.y-o.size/2,o.size,o.size);
+  }
+  if(selected===o){
+   ctx.strokeStyle='#fff';ctx.lineWidth=2;
+   ctx.strokeRect(o.x-o.size/2-4,o.y-o.size/2-4,o.size+8,o.size+8);
+  }
+ }
+}
+window.draw2d=draw2d;
+
+function changeColor(c){
+ if(mode==='2d'&&selected){selected.color=c;draw2d();}
+ if(mode==='3d'&&selected)selected.material.color.set(c);
+}
+window.changeColor=changeColor;
+
+function deleteSelected(){
+ if(!selected)return;
+ if(mode==='2d'){
+  objects2d=objects2d.filter(o=>o!==selected);
+ }else{
+  scene.remove(selected);
+  selected.geometry.dispose();
+  selected.material.dispose();
+ }
+ selected=null;
+ draw2d();
+ status('تم حذف العنصر');
+}
+window.deleteSelected=deleteSelected;
+
+function clearSelection(){
+ selected=null;
+ draw2d();
+}
+window.clearSelection=clearSelection;
+
+function pointerPosition(e){
+ const r=canvas2d.getBoundingClientRect();
+ return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+let lastPoint=null;
+
+canvas2d.addEventListener('pointerdown',e=>{
+ const p=pointerPosition(e);
+ selected=null;
+ for(let i=objects2d.length-1;i>=0;i--){
+  const o=objects2d[i];
+  if(Math.abs(p.x-o.x)<o.size/2&&Math.abs(p.y-o.y)<o.size/2){
+   selected=o;break;
+  }
+ }
+ lastPoint=p;
+ canvas2d.setPointerCapture(e.pointerId);
+ draw2d();
+});
+canvas2d.addEventListener('pointermove',e=>{
+ if(!selected||!lastPoint)return;
+ const p=pointerPosition(e);
+ selected.x+=p.x-lastPoint.x;
+ selected.y+=p.y-lastPoint.y;
+ lastPoint=p;
+ draw2d();
+});
+canvas2d.addEventListener('pointerup',()=>lastPoint=null);
+canvas2d.addEventListener('pointercancel',()=>lastPoint=null);
+
+function pick3d(e){
+ const r=renderer.domElement.getBoundingClientRect();
+ pointer.x=((e.clientX-r.left)/r.width)*2-1;
+ pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(scene.children,false);
+ return hits.find(h=>h.object.userData.id!==undefined)?.object||null;
+}
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(playing)return;
+ const obj=pick3d(e);
+ if(obj){
+  selected=obj;
+  dragging=true;
+  controls.enabled=false;
+  renderer.domElement.setPointerCapture(e.pointerId);
+  raycaster.setFromCamera(pointer,camera);
+  raycaster.ray.intersectPlane(dragPlane,dragPoint);
+ }
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragging||!selected)return;
+ const r=renderer.domElement.getBoundingClientRect();
+ pointer.x=((e.clientX-r.left)/r.width)*2-1;
+ pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const p=new THREE.Vector3();
+ if(raycaster.ray.intersectPlane(dragPlane,p)){
+  selected.position.x=p.x;
+  selected.position.z=p.z;
+ }
+});
+function endDrag(){
+ dragging=false;
+ controls.enabled=true;
+}
+renderer.domElement.addEventListener('pointerup',endDrag);
+renderer.domElement.addEventListener('pointercancel',endDrag);
+
+function resetCamera(){
+ camera.position.set(7,7,10);
+ controls.target.set(0,0,0);
+ controls.update();
+}
+window.resetCamera=resetCamera;
+
+function togglePlay(){
+ playing=!playing;
+ document.getElementById('playBtn').textContent=playing?'■ إيقاف':'▶ تشغيل';
+ controls.enabled=!playing;
+ status(playing?'وضع التجربة':'رجعت لوضع التحرير');
+}
+window.togglePlay=togglePlay;
+
+function projectData(){
+ return {
+  name:'My Life Studio Game',
+  mode,
+  objects2d,
+  objects3d:scene.children
+   .filter(o=>o.userData.id!==undefined)
+   .map(o=>({
+    type:o.geometry.type,
+    id:o.userData.id,
+    x:o.position.x,y:o.position.y,z:o.position.z,
+    color:'#'+o.material.color.getHexString()
+   }))
+ };
+}
+
+function saveProject(){
+ try{
+  localStorage.setItem('lifeStudioProject',JSON.stringify(projectData()));
+  status('تم حفظ المشروع على هذا الجهاز');
+ }catch(e){status('تعذر الحفظ');}
+}
+window.saveProject=saveProject;
+
+function loadProject(){
+ const data=localStorage.getItem('lifeStudioProject');
+ if(!data){status('لا يوجد مشروع محفوظ');return;}
+ try{
+  const p=JSON.parse(data);
+  objects2d=p.objects2d||[];
+  draw2d();
+  status('تم استرجاع عناصر 2D. استيراد مشاهد 3D سيضاف لاحقًا.');
+ }catch(e){status('تعذر قراءة المشروع');}
+}
+window.loadProject=loadProject;
+
+function exportProject(){
+ const blob=new Blob([JSON.stringify(projectData(),null,2)],
+ {type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='life-studio-project.json';a.click();
+ URL.revokeObjectURL(url);
+ status('تم تصدير بيانات المشروع');
+}
+window.exportProject=exportProject;
+
+function animate(){
+ requestAnimationFrame(animate);
+ controls.update();
+ renderer.render(scene,camera);
+}
+animate();
+resize();
+setMode('3d');
+</script>
+</body>
+</html>
